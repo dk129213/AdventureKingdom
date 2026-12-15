@@ -24,15 +24,41 @@ document.addEventListener('DOMContentLoaded', () => {
     certPhoto: document.getElementById('frCertPhoto'),
     certChild: document.getElementById('frCertChild'),
     certWhen: document.getElementById('frCertWhen'),
+    slotsEmpty: document.getElementById('frSlotsEmpty'),
+    childName: document.getElementById('frChildName'),
+    heart: document.getElementById('frHeart'),
+    heartPhoto: document.getElementById('frHeartPhoto'),
+    sumFriend: document.getElementById('frSumFriend'),
+    sumWhen: document.getElementById('frSumWhen'),
+    sumChild: document.getElementById('frSumChild'),
+    sumPrice: document.getElementById('frSumPrice'),
   };
+
+  // One picture per line of the catalogue's `experience` list, in the same order.
+  const NAVY = 'stroke="#0B1D36" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  const HEART = 'M32 54C14 41 7 32 7 22 7 14 13 9 20 9c5 0 9 3 12 8 3-5 7-8 12-8 7 0 13 5 13 13 0 10-7 19-25 32z';
+  const INCLUDE_ICONS = [
+    // teddy
+    `<circle cx="15" cy="17" r="9" fill="#E2A14A" ${NAVY}/><circle cx="49" cy="17" r="9" fill="#E2A14A" ${NAVY}/><circle cx="32" cy="34" r="23" fill="#F0BB6C" ${NAVY}/><ellipse cx="32" cy="42" rx="11" ry="8.5" fill="#FFF0C2"/><circle cx="23" cy="31" r="2.8" fill="#0B1D36"/><circle cx="41" cy="31" r="2.8" fill="#0B1D36"/><path d="M28.5 38h7L32 42z" fill="#0B1D36"/><path d="M32 42v2.5M27 46q5 3.5 10 0" fill="none" ${NAVY} style="stroke-width:2"/>`,
+    // stitched heart
+    `<path d="${HEART}" fill="#C8102E" ${NAVY}/><path d="M32 47C18 37 12.500 30 12.500 22.500c0-5 3.500-8 7.500-8 5 0 8.500 3.500 12 10 3.500-6.500 7-10 12-10 4 0 7.500 3 7.500 8C51.500 30 46 37 32 47z" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/>`,
+    // bag
+    `<path d="M22 22v-4a10 10 0 0 1 20 0v4" fill="none" ${NAVY}/><path d="M11 22h42l4 36H7z" fill="#5FB4EC" ${NAVY}/><path d="M32 50c-7-5-10-8.500-10-12.500 0-3 2.300-5 5-5 2 0 3.800 1.200 5 3.300 1.200-2.100 3-3.300 5-3.300 2.700 0 5 2 5 5 0 4-3 7.500-10 12.500z" fill="#fff"/>`,
+    // birth certificate
+    `<rect x="8" y="7" width="48" height="42" rx="4" fill="#FFF0C2" ${NAVY}/><path d="M17 18h30M17 26h30M17 34h15" fill="none" ${NAVY}/><path d="M39 44l-3 15 8-4 8 4-3-15" fill="#C8102E" ${NAVY}/><circle cx="44" cy="40" r="8" fill="#FFC72C" ${NAVY}/>`,
+    // castle
+    `<path d="M6 58V22h5v5h5v-5h5v12h6v-5h10v5h6V22h5v5h5v-5h5v36z" fill="#B4BEF7" ${NAVY}/><path d="M25 58V49a7 7 0 0 1 14 0v9z" fill="#0B1D36"/><path d="M32 29V8" fill="none" ${NAVY}/><path d="M32 7l13 5-13 5z" fill="#C8102E" ${NAVY}/>`,
+  ];
+  const SEAL = `<svg viewBox="0 0 64 60"><path d="${HEART}" fill="#C8102E" stroke="#fff" stroke-width="4"/><path d="M21 30l8 8 15-16" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   let catalogue = null;
   let chosenFriend = null;
   let chosenSlot = null;
+  const submitLabel = els.submit.innerHTML;
 
   const lang = () => document.documentElement.getAttribute('data-lang') || 'hr';
   const esc = (s) => { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
-  const money = (n) => Number(n).toFixed(2).replace('.', ',') + ' €';
+  const money = (n) => Number(n).toFixed(2).replace('.', ',') + '\u00A0€';
 
   /** Local YYYY-MM-DD — never toISOString(), which shifts the date in our timezone. */
   function isoDate(d) {
@@ -45,6 +71,14 @@ document.addEventListener('DOMContentLoaded', () => {
     return m ? `${Number(m[3])}.${Number(m[2])}.${m[1]}.` : iso || '';
   }
 
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /** The anchor price the law asks for beside every advertised price (NN 101/2026). */
+  function anchorNote(price) {
+    const [y, m, d] = catalogue.anchorDate.split('-').map(Number);
+    return `<small class="fr-anchor"><span data-hr>Cijena na ${d}.${m}.${y}.: ${money(price)}</span>`
+      + `<span data-en>Price on ${d} ${MONTHS[m - 1]} ${y}: ${money(price)}</span></small>`;
+  }
+
   function showError(message) {
     els.error.textContent = message;
     els.error.style.display = 'block';
@@ -54,44 +88,81 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ---------- render ----------
   function renderIncludes() {
-    const items = catalogue.experience[lang()] || catalogue.experience.hr;
-    els.includes.innerHTML = items.map((x) => `<li>${esc(x)}</li>`).join('');
+    const { hr, en } = catalogue.experience;
+    els.includes.innerHTML = hr.map((text, i) => `
+      <li>
+        <svg viewBox="0 0 64 64" aria-hidden="true">${INCLUDE_ICONS[i] || INCLUDE_ICONS[1]}</svg>
+        <span data-hr>${esc(text)}</span><span data-en>${esc(en[i])}</span>
+      </li>`).join('');
     els.price.textContent = money(catalogue.price);
+    els.sumPrice.innerHTML = money(catalogue.price) + anchorNote(catalogue.anchor);
   }
 
   function renderFriends() {
     els.friends.innerHTML = catalogue.friends.map((f) => `
       <label class="fr-friend" data-friend-id="${esc(f.id)}">
         <input type="radio" name="friend_id" value="${esc(f.id)}">
-        <span class="fr-seal" aria-hidden="true">&#10003;</span>
-        <span class="fr-photo"><img src="images/friends/${esc(f.photo)}" alt="${esc(f.nameEn)}" loading="lazy" width="300" height="300"></span>
-        <span class="fr-friend-name" data-hr>${esc(f.nameHr)}</span>
-        <span class="fr-friend-name" data-en>${esc(f.nameEn)}</span>
-        <span class="fr-friend-price">${money(catalogue.price)}</span>
+        <span class="fr-seal" aria-hidden="true">${SEAL}</span>
+        <span class="fr-photo"><img src="images/friends/${esc(f.photo)}" alt="" loading="lazy" width="600" height="600"></span>
+        <span class="fr-friend-text">
+          <span class="fr-friend-name"><span data-hr>${esc(f.nameHr)}</span><span data-en>${esc(f.nameEn)}</span></span>
+          <span class="fr-friend-price">${money(catalogue.price)}${anchorNote(catalogue.anchor)}</span>
+        </span>
       </label>`).join('');
 
-    els.friends.querySelectorAll('.fr-friend').forEach((card) => {
-      card.addEventListener('click', () => {
-        chosenFriend = card.getAttribute('data-friend-id');
-        els.friends.querySelectorAll('.fr-friend').forEach((c) => c.classList.toggle('is-chosen', c === card));
-        clearError();
-      });
-    });
+    // `change` rather than `click`, so arrow keys choose a friend too.
+    els.friends.addEventListener('change', (e) => chooseFriend(e.target.value));
+
+    // The homepage links each friend here as ?friend=friend_leo.
+    const wanted = new URLSearchParams(window.location.search).get('friend');
+    if (catalogue.friends.some((f) => f.id === wanted)) {
+      els.friends.querySelector(`input[value="${wanted}"]`).checked = true;
+      chooseFriend(wanted);
+      form.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  function chooseFriend(id) {
+    chosenFriend = id;
+    els.friends.querySelectorAll('.fr-friend').forEach((c) => c.classList.toggle('is-chosen', c.getAttribute('data-friend-id') === id));
+    clearError();
+    renderTicket();
   }
 
   function renderOutfits() {
     els.outfits.innerHTML = catalogue.outfits.map((tier) => `
-      <div class="fr-tier">
-        <div class="fr-tier-head">
-          <h3 data-hr>${esc(tier.titleHr)}</h3>
-          <h3 data-en>${esc(tier.titleEn)}</h3>
-          <span class="fr-tier-price">${money(tier.price)}</span>
-        </div>
+      <div class="fr-tag${tier.items.length > 3 ? ' is-wide' : ''}">
+        <h3 data-hr>${esc(tier.titleHr)}</h3>
+        <h3 data-en>${esc(tier.titleEn)}</h3>
+        <span class="fr-tag-price">${money(tier.price)}${anchorNote(tier.anchor)}</span>
         <ul>
-          ${tier.items.map((i) => `<li><span data-hr>${esc(i.nameHr)}</span><span data-en>${esc(i.nameEn)}</span></li>`).join('')}
+          ${tier.items.map((i) => `<li${i.available ? '' : ' class="is-out"'}><span data-hr>${esc(i.nameHr)}${i.available ? '' : ' (trenutno nema)'}</span><span data-en>${esc(i.nameEn)}${i.available ? '' : ' (out of stock)'}</span></li>`).join('')}
         </ul>
       </div>`).join('');
   }
+
+  // ---------- the ticket and the heart ----------
+  // Friend, time and name each fill a third of the heart.
+  function renderTicket() {
+    if (!catalogue) return;
+    const hr = lang() === 'hr';
+    const friend = catalogue.friends.find((f) => f.id === chosenFriend);
+    const child = els.childName.value.trim();
+    const when = chosenSlot ? croDate(els.date.value) + (hr ? ' u ' : ' at ') + chosenSlot : '';
+    const line = (el, value, empty) => {
+      el.textContent = value || empty;
+      el.classList.toggle('is-empty', !value);
+    };
+    line(els.sumFriend, friend && (hr ? friend.nameHr : friend.nameEn), hr ? 'još nije odabran' : 'not chosen yet');
+    line(els.sumWhen, when, hr ? 'još nije odabran' : 'not chosen yet');
+    line(els.sumChild, child, hr ? 'upišite ime' : 'add a name');
+
+    els.heartPhoto.hidden = !friend;
+    if (friend) els.heartPhoto.src = 'images/friends/' + friend.photo;
+    els.heart.setAttribute('data-fill', String([friend, chosenSlot, child].filter(Boolean).length));
+  }
+  els.childName.addEventListener('input', renderTicket);
+  new MutationObserver(renderTicket).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lang'] });
 
   function renderSlots(slots) {
     els.slots.innerHTML = slots.map((s) => `
@@ -101,8 +172,12 @@ document.addEventListener('DOMContentLoaded', () => {
     els.slots.querySelectorAll('.fr-slot').forEach((btn) => {
       btn.addEventListener('click', () => {
         chosenSlot = btn.getAttribute('data-slot');
-        els.slots.querySelectorAll('.fr-slot').forEach((b) => b.classList.toggle('is-chosen', b === btn));
+        els.slots.querySelectorAll('.fr-slot').forEach((b) => {
+          b.classList.toggle('is-chosen', b === btn);
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
         clearError();
+        renderTicket();
       });
     });
   }
@@ -116,12 +191,17 @@ document.addEventListener('DOMContentLoaded', () => {
   async function loadAvailability() {
     const date = els.date.value;
     chosenSlot = null;
+    renderTicket();
+    els.slotsEmpty.hidden = true;
     if (!date) { placeholderSlots(); return; }
     try {
       const res = await fetch(`/api/friends/availability?date=${encodeURIComponent(date)}`);
       const data = await res.json();
       if (!res.ok || !data.success) { placeholderSlots(); return; }
+      if (date !== els.date.value) return; // the date was changed again while this was loading
       renderSlots(data.slots);
+      els.slotsEmpty.hidden = data.slots.some((s) => s.available);
+      return data.slots;
     } catch {
       placeholderSlots();
     }
@@ -154,7 +234,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     els.submit.disabled = true;
-    const original = els.submit.innerHTML;
     els.submit.textContent = hr ? 'Šaljemo...' : 'Sending...';
 
     try {
@@ -168,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (!res.ok || !result.success) {
         els.submit.disabled = false;
-        els.submit.innerHTML = original;
+        els.submit.innerHTML = submitLabel;
         // Somebody may have taken the slot while the form was open.
         if (res.status === 409) await loadAvailability();
         return showError(result.error || (hr ? 'Nešto je pošlo po zlu. Pokušajte ponovno.' : 'Something went wrong. Please try again.'));
@@ -177,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showCertificate(result.booking);
     } catch {
       els.submit.disabled = false;
-      els.submit.innerHTML = original;
+      els.submit.innerHTML = submitLabel;
       showError(hr ? 'Greška u mreži — pokušajte ponovno.' : 'Network error — please try again.');
     }
   });
@@ -207,10 +286,10 @@ document.addEventListener('DOMContentLoaded', () => {
     chosenSlot = null;
     els.friends.querySelectorAll('.fr-friend').forEach((c) => c.classList.remove('is-chosen'));
     els.submit.disabled = false;
+    els.submit.innerHTML = submitLabel;
     els.done.style.display = 'none';
     form.style.display = 'block';
-    setDefaultDate();
-    loadAvailability();
+    openFirstFreeDay();
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
@@ -223,6 +302,18 @@ document.addEventListener('DOMContentLoaded', () => {
     els.date.value = isoDate(today);
   }
 
+  /** Start on today, or on tomorrow once today's last appointment has gone. */
+  async function openFirstFreeDay() {
+    setDefaultDate();
+    const slots = await loadAvailability();
+    if (slots && !slots.some((x) => x.available)) {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      els.date.value = isoDate(tomorrow);
+      await loadAvailability();
+    }
+  }
+
   // ---------- start ----------
   (async () => {
     try {
@@ -232,13 +323,8 @@ document.addEventListener('DOMContentLoaded', () => {
       renderIncludes();
       renderFriends();
       renderOutfits();
-      setDefaultDate();
-      await loadAvailability();
-      // script.js hides the wrong language at load; anything rendered after that needs it again.
-      if (lang() === 'en') {
-        document.querySelectorAll('[data-hr]').forEach((el) => { el.style.display = 'none'; });
-        document.querySelectorAll('[data-en]').forEach((el) => { el.style.display = ''; });
-      }
+      renderTicket();
+      await openFirstFreeDay();
     } catch {
       showError('Trenutno ne možemo učitati ponudu. Osvježite stranicu. / We cannot load the offer right now — please refresh.');
     }

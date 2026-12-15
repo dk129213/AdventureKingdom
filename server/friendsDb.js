@@ -9,7 +9,7 @@
 // 16:30 at the same instant cannot both succeed.
 
 const { db } = require('./database');
-const { SLOTS, SLOT_CAPACITY, FRIEND_PRICE, friendsById } = require('./friendsCatalogue');
+const { SLOTS, SLOT_CAPACITY, FRIEND_PRICE, OUTFIT_ITEMS, friendsById } = require('./friendsCatalogue');
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS friend_bookings (
@@ -26,6 +26,7 @@ db.exec(`
     price REAL NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending'
       CHECK(status IN ('pending','confirmed','rejected','cancelled')),
+    rejection_reason TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT
   );
@@ -37,7 +38,23 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_friend_bookings_date ON friend_bookings (booking_date);
   CREATE INDEX IF NOT EXISTS idx_friend_bookings_created ON friend_bookings (created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_friend_bookings_status ON friend_bookings (status);
+
+  -- What the goods price list needs and the catalogue cannot know (NN 101/2026, point III).
+  -- An item with no row here is in stock and has no code, brand or barcode entered yet.
+  CREATE TABLE IF NOT EXISTS friend_products (
+    id TEXT PRIMARY KEY,
+    sifra TEXT NOT NULL DEFAULT '',
+    marka TEXT NOT NULL DEFAULT '',
+    barkod TEXT NOT NULL DEFAULT '',
+    available INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `);
+
+// Databases made before bookings could be declined with a reason. This table only.
+if (!db.prepare('PRAGMA table_info(friend_bookings)').all().some((c) => c.name === 'rejection_reason')) {
+  db.exec('ALTER TABLE friend_bookings ADD COLUMN rejection_reason TEXT');
+}
 
 const stmts = {
   insert: db.prepare(`
@@ -56,23 +73,22 @@ const stmts = {
 
   byId: db.prepare('SELECT * FROM friend_bookings WHERE id = ?'),
 
+  // `view`: upcoming (still to come and still on), past, or anything else for every booking.
   list: db.prepare(`
     SELECT * FROM friend_bookings
     WHERE (@status IS NULL OR status = @status)
       AND (@date IS NULL OR booking_date = @date)
-    ORDER BY booking_date DESC, slot DESC
+      AND (@view IS NOT 'upcoming' OR (booking_date >= @today AND status IN ('pending','confirmed')))
+      AND (@view IS NOT 'past' OR booking_date < @today)
+    ORDER BY
+      CASE WHEN @view IS 'upcoming' THEN booking_date || slot END ASC,
+      booking_date DESC, slot DESC
     LIMIT @limit
-  `),
-
-  upcoming: db.prepare(`
-    SELECT * FROM friend_bookings
-    WHERE booking_date >= date('now','localtime') AND status IN ('pending','confirmed')
-    ORDER BY booking_date, slot
   `),
 
   setStatus: db.prepare(`
     UPDATE friend_bookings
-    SET status = @status, updated_at = datetime('now')
+    SET status = @status, rejection_reason = @reason, updated_at = datetime('now')
     WHERE id = @id
   `),
 
@@ -80,11 +96,23 @@ const stmts = {
 
   counts: db.prepare(`
     SELECT
-      (SELECT COUNT(*) FROM friend_bookings WHERE status = 'pending') AS pending,
-      (SELECT COUNT(*) FROM friend_bookings WHERE status = 'confirmed') AS confirmed,
-      (SELECT COUNT(*) FROM friend_bookings
-        WHERE booking_date = date('now','localtime') AND status IN ('pending','confirmed')) AS today,
-      (SELECT COUNT(*) FROM friend_bookings) AS total
+      COALESCE(SUM(status = 'pending' AND booking_date >= @today), 0) AS pending,
+      COALESCE(SUM(status = 'confirmed' AND booking_date >= @today), 0) AS confirmed,
+      COALESCE(SUM(status IN ('pending','confirmed') AND booking_date = @today), 0) AS today,
+      COUNT(*) AS total
+    FROM friend_bookings
+  `),
+
+  purge: db.prepare("DELETE FROM friend_bookings WHERE booking_date < date('now', '-12 months')"),
+
+  products: db.prepare('SELECT * FROM friend_products'),
+
+  saveProduct: db.prepare(`
+    INSERT INTO friend_products (id, sifra, marka, barkod, available)
+    VALUES (@id, @sifra, @marka, @barkod, @available)
+    ON CONFLICT(id) DO UPDATE SET
+      sifra = excluded.sifra, marka = excluded.marka, barkod = excluded.barkod,
+      available = excluded.available, updated_at = datetime('now')
   `),
 };
 
@@ -132,4 +160,34 @@ function withFriend(row) {
   };
 }
 
-module.exports = { stmts, availability, book, withFriend };
+/**
+ * Change a booking's status. Returns 'ok', or 'slot_taken' when bringing a declined or
+ * cancelled booking back would put two children in the same quarter hour.
+ */
+function setStatus(id, status, reason = null) {
+  try {
+    stmts.setStatus.run({ id, status, reason });
+    return 'ok';
+  } catch (err) {
+    if (String(err.code || '').startsWith('SQLITE_CONSTRAINT')) return 'slot_taken';
+    throw err;
+  }
+}
+
+/** Code, brand, barcode and stock for every clothing item, keyed by item id. */
+function productDetails() {
+  const saved = Object.fromEntries(stmts.products.all().map((r) => [r.id, r]));
+  return Object.fromEntries(OUTFIT_ITEMS.map(({ id }) => {
+    const r = saved[id];
+    return [id, { sifra: r ? r.sifra : '', marka: r ? r.marka : '', barkod: r ? r.barkod : '', available: r ? r.available === 1 : true }];
+  }));
+}
+
+const saveProducts = db.transaction((rows) => {
+  rows.forEach((r) => stmts.saveProduct.run({ ...r, available: r.available ? 1 : 0 }));
+});
+
+/** Remove bookings whose date is more than a year ago. This table only. Returns how many. */
+const purgeOldBookings = () => stmts.purge.run().changes;
+
+module.exports = { stmts, availability, book, withFriend, setStatus, productDetails, saveProducts, purgeOldBookings };

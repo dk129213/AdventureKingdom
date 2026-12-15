@@ -13,6 +13,13 @@
 // Every friend costs the same, and the price includes the whole experience.
 const FRIEND_PRICE = 30.0;
 
+// The anchor price (sidrena cijena, NN 101/2026) and the day it was set. Adventure Friends did
+// not exist on the statutory reference date, 10.9.2026, so -- as with the other services added
+// since -- the anchor is the first price, stated as of the day it was set. When a price changes,
+// change `price` only: the anchors below stay as they are.
+const FRIEND_ANCHOR = 30.0;
+const ANCHOR_DATE = '2026-12-15';
+
 // What the €30 buys, spelled out. Shown on the page, because the price only makes sense
 // once a parent knows an hour of free play is part of it.
 const EXPERIENCE = {
@@ -45,62 +52,63 @@ const FRIENDS = [
 ];
 
 // Clothing and accessories. Shown on the page for information only -- a parent chooses
-// these in the shop, not when booking -- but they still have to be published in the
-// cjenik, so they live here with their prices.
+// these in the shop, not when booking. They are goods rather than services, so they are
+// published in their own price list (see server/priceList.js). The `id` ties an item to its
+// code, brand, barcode and stock, kept in the database; never change or reuse one.
 const OUTFIT_TIERS = [
   {
-    id: 'tier_hats', price: 4.5,
+    id: 'tier_hats', price: 4.5, anchor: 4.5,
     titleHr: 'Kape', titleEn: 'Hats',
     items: [
-      { nameHr: 'Plavo-siva bejzbolska kapa', nameEn: 'Blue & grey baseball cap' },
-      { nameHr: 'Rozo-siva bejzbolska kapa', nameEn: 'Pink & grey baseball cap' },
+      { id: 'cap_blue_grey', nameHr: 'Plavo-siva bejzbolska kapa', nameEn: 'Blue & grey baseball cap' },
+      { id: 'cap_pink_grey', nameHr: 'Rozo-siva bejzbolska kapa', nameEn: 'Pink & grey baseball cap' },
     ],
   },
   {
-    id: 'tier_tshirts', price: 5.0,
+    id: 'tier_tshirts', price: 5.0, anchor: 5.0,
     titleHr: 'Osnovne majice', titleEn: 'Basic T-shirts',
     items: [
-      { nameHr: 'Bijela osnovna majica', nameEn: 'White basic T-shirt' },
-      { nameHr: 'Roza osnovna majica', nameEn: 'Pink basic T-shirt' },
+      { id: 'tshirt_white', nameHr: 'Bijela osnovna majica', nameEn: 'White basic T-shirt' },
+      { id: 'tshirt_pink', nameHr: 'Roza osnovna majica', nameEn: 'Pink basic T-shirt' },
     ],
   },
   {
-    id: 'tier_shorts', price: 8.0,
+    id: 'tier_shorts', price: 8.0, anchor: 8.0,
     titleHr: 'Kratke hlače', titleEn: 'Shorts',
     items: [
-      { nameHr: 'Plave traper kratke hlače', nameEn: 'Blue jean shorts' },
-      { nameHr: 'Cargo kratke hlače', nameEn: 'Cargo shorts' },
+      { id: 'shorts_jean', nameHr: 'Plave traper kratke hlače', nameEn: 'Blue jean shorts' },
+      { id: 'shorts_cargo', nameHr: 'Cargo kratke hlače', nameEn: 'Cargo shorts' },
     ],
   },
   {
-    id: 'tier_recorder', price: 10.0,
+    id: 'tier_recorder', price: 10.0, anchor: 10.0,
     titleHr: 'Snimač glasa', titleEn: 'Voice recorder',
     items: [
-      { nameHr: 'Snimač glasa (60 sekundi)', nameEn: 'Voice recorder (60 seconds)' },
+      { id: 'voice_recorder', nameHr: 'Snimač glasa (60 sekundi)', nameEn: 'Voice recorder (60 seconds)' },
     ],
   },
   {
-    id: 'tier_standard', price: 15.0,
+    id: 'tier_standard', price: 15.0, anchor: 15.0,
     titleHr: 'Standardne odjevne kombinacije', titleEn: 'Standard outfits',
     items: [
-      { nameHr: 'Rođendanska majica s kariranim hlačicama', nameEn: 'Birthday boy T-shirt with plaid shorts' },
-      { nameHr: 'Crveni nogometni dres', nameEn: 'Red football outfit' },
-      { nameHr: 'Flanelska pidžama', nameEn: 'Flannel pajamas' },
-      { nameHr: 'Roza leopard kombinacija', nameEn: 'Pink leopard outfit' },
-      { nameHr: 'Ogrtač patka s papučama', nameEn: 'Duck robe with slippers' },
-      { nameHr: 'Rođendanska princeza s mašnom', nameEn: 'Birthday princess outfit with bow' },
-      { nameHr: 'Roza satenska pidžama', nameEn: 'Pink satin pajamas' },
+      { id: 'birthday_boy', nameHr: 'Rođendanska majica s kariranim hlačicama', nameEn: 'Birthday boy T-shirt with plaid shorts' },
+      { id: 'football_red', nameHr: 'Crveni nogometni dres', nameEn: 'Red football outfit' },
+      { id: 'pajamas_flannel', nameHr: 'Flanelska pidžama', nameEn: 'Flannel pajamas' },
+      { id: 'pink_leopard', nameHr: 'Roza leopard kombinacija', nameEn: 'Pink leopard outfit' },
+      { id: 'duck_robe', nameHr: 'Ogrtač patka s papučama', nameEn: 'Duck robe with slippers' },
+      { id: 'birthday_princess', nameHr: 'Rođendanska princeza s mašnom', nameEn: 'Birthday princess outfit with bow' },
+      { id: 'pajamas_satin', nameHr: 'Roza satenska pidžama', nameEn: 'Pink satin pajamas' },
     ],
   },
   {
-    id: 'tier_premium', price: 17.0,
+    id: 'tier_premium', price: 17.0, anchor: 17.0,
     titleHr: 'Premium odjevne kombinacije', titleEn: 'Premium outfits',
     items: [
-      { nameHr: 'Dino hoodie i kratke hlače', nameEn: 'Dino hoodie & shorts' },
-      { nameHr: 'Jednorog hoodie s traper hlačicama', nameEn: 'Unicorn hoodie with jean shorts' },
-      { nameHr: 'Kaubojka s crvenim šeširom', nameEn: 'Cowgirl outfit with red hat' },
-      { nameHr: 'Svjetlucava haljina sa snježnom pahuljom', nameEn: 'Sparkle and snowflake gown' },
-      { nameHr: 'Djed Mraz kostim', nameEn: 'Santa costume' },
+      { id: 'dino_hoodie', nameHr: 'Dino hoodie i kratke hlače', nameEn: 'Dino hoodie & shorts' },
+      { id: 'unicorn_hoodie', nameHr: 'Jednorog hoodie s traper hlačicama', nameEn: 'Unicorn hoodie with jean shorts' },
+      { id: 'cowgirl', nameHr: 'Kaubojka s crvenim šeširom', nameEn: 'Cowgirl outfit with red hat' },
+      { id: 'snowflake_gown', nameHr: 'Svjetlucava haljina sa snježnom pahuljom', nameEn: 'Sparkle and snowflake gown' },
+      { id: 'santa', nameHr: 'Djed Mraz kostim', nameEn: 'Santa costume' },
     ],
   },
 ];
@@ -128,7 +136,10 @@ function allSlots() {
 const SLOTS = allSlots();
 const friendsById = Object.fromEntries(FRIENDS.map((f) => [f.id, f]));
 
+/** Every clothing item on its own, carrying its tier's price. */
+const OUTFIT_ITEMS = OUTFIT_TIERS.flatMap((t) => t.items.map((i) => ({ ...i, price: t.price, anchor: t.anchor, tierId: t.id })));
+
 module.exports = {
-  FRIEND_PRICE, EXPERIENCE, FRIENDS, OUTFIT_TIERS,
+  FRIEND_PRICE, FRIEND_ANCHOR, ANCHOR_DATE, EXPERIENCE, FRIENDS, OUTFIT_TIERS, OUTFIT_ITEMS,
   SLOT_MINUTES, FIRST_SLOT, LAST_SLOT, SLOT_CAPACITY, SLOTS, allSlots, friendsById,
 };

@@ -1161,3 +1161,38 @@
     .stats-grid { grid-template-columns: 1fr; }
     .quick-view-tabs { padding-bottom: 8px; }
 }
+
+/* --- Adventure Friends tab --- */
+.fr-admin-scroll { overflow-x: auto; background: #fff; border-radius: var(--radius-md); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.fr-admin-table { min-width: 860px; }
+.fr-admin-table td { vertical-align: top; }
+.fr-admin-table .action-btn { margin: 0 4px 4px 0; }
+.fr-admin-table a { color: var(--blue-dark); }
+.fr-admin-free td { color: #6B7280; }
+.fr-admin-note { display: block; margin-top: 4px; font-size: 0.82rem; color: #92400E; }
+.fr-admin-empty { text-align: center; padding: 40px !important; color: #6B7280; }
+.fr-admin-help { margin: 0 0 12px; max-width: 75ch; color: #374151; line-height: 1.5; }
+.fr-admin-help a { color: var(--blue-dark); font-weight: 600; text-decoration: underline; }
+.fr-admin-table input[type="text"] { width: 100%; min-width: 120px; padding: 8px 10px; border: 2px solid #E5E7EB; border-radius: 8px; font-family: var(--font-body); font-size: 0.9rem; }
+.fr-admin-table input[type="text"]:focus { outline: none; border-color: var(--gold); }
+.fr-admin-table input.is-wrong { border-color: #E74C3C; }
+.fr-admin-table input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
+.fr-tab-count { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #FFD700; color: #3C1518; font-size: 0.78rem; font-weight: 700; text-align: center; }
+.fr-tab-count[hidden] { display: none; }
+.fr-admin-msg { margin: 0 0 14px; font-weight: 600; color: #065F46; }
+.fr-admin-msg:empty { display: none; }
+
+@media (max-width: 768px) {
+    .fr-admin-scroll { overflow: visible; background: none; box-shadow: none; }
+    .fr-admin-table, .fr-admin-table tbody, .fr-admin-table tr, .fr-admin-table td { display: block; min-width: 0; width: 100%; }
+    .fr-admin-table thead { display: none; }
+    .fr-admin-table tr { background: #fff; border-radius: var(--radius-md); box-shadow: 0 1px 3px rgba(0,0,0,0.12); padding: 8px 14px; margin-bottom: 12px; }
+    .fr-admin-table td { position: relative; min-height: 38px; padding: 7px 0 7px 102px; border-bottom: 1px solid #F3F4F6; overflow-wrap: anywhere; }
+    .fr-admin-table td:last-child { border-bottom: 0; }
+    .fr-admin-table td::before { content: attr(data-label); position: absolute; left: 0; top: 9px; width: 92px; font-weight: 600; font-size: 0.8rem; color: #6B7280; }
+    .fr-admin-table td[colspan] { padding-left: 0; }
+    #tab-friends .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    #tab-friends .stat-card { padding: 14px; }
+    .fr-admin-table td[colspan]::before { content: none; }
+    .fr-admin-table .action-btn { min-height: 40px; }
+}

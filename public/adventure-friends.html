@@ -7,60 +7,101 @@
     <title>Adventure Friends | Izradi svog plišanog prijatelja - Adventure Kingdom</title>
     <meta name="description" content="Rezervirajte termin i izradite vlastitog plišanog prijatelja u Adventure Kingdomu u Srebrenom. Uključeno srce, vrećica, rodni list i 1 sat besplatne igre.">
     <link rel="canonical" href="https://adventurekingdom.hr/adventure-friends">
-    <link rel="icon" type="image/png" href="images/logo.png">
+    <link rel="icon" type="image/png" href="images/friends/adventure-friends-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/friends.css">
 </head>
-<body>
+<body class="fr-body">
 
     <!-- NAV -->
-    <nav class="navbar scrolled">
+    <nav class="navbar scrolled" id="navbar" aria-label="Glavni izbornik">
         <div class="nav-container">
+            <!-- Left: logo -->
             <a href="/" class="nav-logo">
-                <img src="images/logo.png" alt="Adventure Kingdom" class="nav-logo-img">
-                <span class="logo-text">Adventure Kingdom</span>
+                <img src="images/friends/adventure-friends-logo-small.webp" alt="" class="nav-logo-img">
+                <span class="logo-text">Adventure Friends</span>
             </a>
-            <button class="lang-toggle" id="langToggle" aria-label="Switch language">
-                <span data-hr>HR</span><span data-en>EN</span>
-                <span class="lang-divider">|</span>
-                <span class="lang-switch" data-hr>EN</span><span class="lang-switch" data-en>HR</span>
-            </button>
+
+            <!-- Center: links. Below 1024px this panel becomes the slide-in drawer. -->
+            <div class="nav-panel" id="navPanel">
+                <div class="nav-panel-head">
+                    <button type="button" class="lang-toggle" aria-label="Promijeni jezik / Switch language">
+                        <span class="lang-opt lang-opt-en">EN</span>
+                        <span class="lang-divider" aria-hidden="true">|</span>
+                        <span class="lang-opt lang-opt-hr">HR</span>
+                    </button>
+                    <button type="button" class="nav-close" id="navClose" aria-label="Zatvori izbornik / Close menu">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+                    </button>
+                </div>
+                <ul class="nav-links" id="navLinks">
+                    <li><a href="/#about"><span data-hr>O nama</span><span data-en>About Us</span></a></li>
+                    <li><a href="/#services"><span data-hr>Usluge</span><span data-en>Services</span></a></li>
+                    <li><a href="/#gallery"><span data-hr>Galerija</span><span data-en>Gallery</span></a></li>
+                    <li><a href="/#events"><span data-hr>Događanja</span><span data-en>Events</span></a></li>
+                    <li><a href="/arcade/"><span data-hr>Arkada</span><span data-en>Arcade</span></a></li>
+                    <li><a href="/adventure-friends" class="nav-friends"><svg class="nav-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5h18v2.2H3zM3 16.5 1.8 6.8l5.6 4L12 3.5l4.6 7.3 5.6-4L21 16.5z"/></svg><span>Adventure Friends</span></a></li>
+                    <li><a href="/#contact"><span data-hr>Kontakt</span><span data-en>Contact</span></a></li>
+                    <li class="nav-panel-cta"><a href="#frForm" class="nav-cta"><span data-hr>Rezerviraj</span><span data-en>Book Now</span></a></li>
+                </ul>
+            </div>
+
+            <!-- Right: language and the one yellow button -->
+            <div class="nav-actions">
+                <button type="button" class="lang-toggle" id="langToggle" aria-label="Promijeni jezik / Switch language">
+                    <span class="lang-opt lang-opt-en">EN</span>
+                    <span class="lang-divider" aria-hidden="true">|</span>
+                    <span class="lang-opt lang-opt-hr">HR</span>
+                </button>
+                <a href="#frForm" class="nav-cta"><span data-hr>Rezerviraj</span><span data-en>Book Now</span></a>
+                <button type="button" class="hamburger" id="hamburger" aria-label="Otvori izbornik / Open menu" aria-expanded="false" aria-controls="navPanel">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
         </div>
     </nav>
 
-    <section class="fr-page">
-        <div class="container">
+    <main class="fr-page">
 
-            <!-- HERO -->
-            <div class="fr-hero">
-                <span class="fr-eyebrow" data-hr>Novo u Kraljevstvu</span>
-                <span class="fr-eyebrow" data-en>New in the Kingdom</span>
-                <h1 class="fr-title" data-hr>Izradi svog Adventure Frienda</h1>
-                <h1 class="fr-title" data-en>Build your own Adventure Friend</h1>
-                <p class="fr-lede" data-hr>Odaberi prijatelja, daj mu posebno srce i povedi ga kući — a zatim ostani na sat vremena igre u Kraljevstvu.</p>
-                <p class="fr-lede" data-en>Choose a friend, give them a special heart and take them home — then stay for an hour of play in the Kingdom.</p>
-
-                <div class="fr-includes">
-                    <h2 data-hr>Što je uključeno</h2>
-                    <h2 data-en>What's included</h2>
-                    <ul id="frIncludes"></ul>
-                    <strong class="fr-price-tag">
-                        <span id="frPrice">30,00 &euro;</span>
-                        <small data-hr>po prijatelju &middot; Cijena na 15.12.2026.: 30,00 &euro;</small>
-                        <small data-en>per friend &middot; Price on 15 Dec 2026: 30,00 &euro;</small>
-                    </strong>
+        <!-- HERO -->
+        <section class="fr-hero">
+            <div class="container fr-hero-inner">
+                <img src="images/friends/adventure-friends-logo.webp" alt="Adventure Friends" class="fr-hero-logo" width="880" height="884">
+                <div class="fr-hero-copy">
+                    <h1 class="fr-title" data-hr>Izradi svog plišanog prijatelja</h1>
+                    <h1 class="fr-title" data-en>Make your own plush friend</h1>
+                    <p class="fr-lede" data-hr>Odaberi prijatelja, daj mu posebno srce i povedi ga kući. Prije toga te čeka sat vremena igre u Kraljevstvu.</p>
+                    <p class="fr-lede" data-en>Choose a friend, give them a special heart and take them home. Before you go, there is an hour of play waiting in the Kingdom.</p>
+                    <div class="fr-hero-buy">
+                        <a href="#frForm" class="fr-btn"><span data-hr>Odaberi prijatelja</span><span data-en>Choose your friend</span></a>
+                        <p class="fr-price">
+                            <strong id="frPrice">30,00 &euro;</strong>
+                            <span data-hr>po prijatelju</span><span data-en>per friend</span>
+                            <small data-hr>Cijena na 15.12.2026.: 30,00 &euro;</small>
+                            <small data-en>Price on 15 Dec 2026: 30,00 &euro;</small>
+                        </p>
+                    </div>
                 </div>
             </div>
+        </section>
 
-            <hr class="fr-seam">
+        <!-- WHAT THE PRICE INCLUDES -->
+        <section class="fr-band fr-band-includes">
+            <div class="container">
+                <h2 class="fr-includes-title" data-hr>U cijeni dobivaš sve ovo</h2>
+                <h2 class="fr-includes-title" data-en>All of this is in the price</h2>
+                <ul class="fr-includes" id="frIncludes"></ul>
+            </div>
+        </section>
 
-            <form id="frForm" novalidate>
+        <form id="frForm" novalidate>
 
-                <!-- STEP 1 -->
-                <div class="fr-step">
+            <!-- STEP 1 -->
+            <section class="fr-band fr-band-sky">
+                <div class="container">
                     <div class="fr-step-head">
                         <span class="fr-step-num">1</span>
                         <h2 data-hr>Odaberi svog prijatelja</h2>
@@ -68,90 +109,113 @@
                     </div>
                     <div class="fr-grid" id="frFriends" role="radiogroup" aria-label="Adventure Friends"></div>
                 </div>
+            </section>
 
-                <!-- STEP 2 -->
-                <div class="fr-step">
+            <!-- STEP 2 -->
+            <section class="fr-band fr-band-butter">
+                <div class="container">
                     <div class="fr-step-head">
                         <span class="fr-step-num">2</span>
-                        <h2 data-hr>Odaberi termin</h2>
-                        <h2 data-en>Pick a time</h2>
+                        <h2 data-hr>Odaberi dan i vrijeme</h2>
+                        <h2 data-en>Pick a day and time</h2>
                     </div>
-                    <div class="fr-date-row">
-                        <div class="fr-field">
-                            <label for="frDate" data-hr>Datum</label>
-                            <label for="frDate" data-en>Date</label>
+                    <div class="fr-when">
+                        <div class="fr-field fr-field-date">
+                            <label for="frDate"><span data-hr>Datum</span><span data-en>Date</span></label>
                             <input type="date" id="frDate" name="date" required>
                         </div>
+                        <div>
+                            <div class="fr-slots" id="frSlots" role="group" aria-label="Termini / Times"></div>
+                            <p class="fr-slots-empty" id="frSlotsEmpty" hidden><span data-hr>Za taj dan nema slobodnih termina. Odaberite drugi datum.</span><span data-en>No free times left on this day. Choose another date.</span></p>
+                            <p class="fr-note" data-hr>Izrada traje 15 minuta, a zatim slijedi sat vremena igre. Prekriženi termini su zauzeti ili su već prošli.</p>
+                            <p class="fr-note" data-en>Making your friend takes 15 minutes, then an hour of play follows. Crossed-out times are taken or have already passed.</p>
+                        </div>
                     </div>
-                    <div class="fr-slots" id="frSlots" role="group" aria-label="Termini"></div>
-                    <p class="fr-slots-note" data-hr>Termini traju 15 minuta, od 15:00 do 20:00. Nakon izrade slijedi sat vremena besplatne igre.</p>
-                    <p class="fr-slots-note" data-en>Appointments last 15 minutes, from 15:00 to 20:00. An hour of free play follows.</p>
                 </div>
+            </section>
 
-                <!-- STEP 3 -->
-                <div class="fr-step">
+            <!-- STEP 3 -->
+            <section class="fr-band fr-band-white">
+                <div class="container">
                     <div class="fr-step-head">
                         <span class="fr-step-num">3</span>
                         <h2 data-hr>Vaši podaci</h2>
                         <h2 data-en>Your details</h2>
                     </div>
-                    <div class="fr-date-row">
-                        <div class="fr-field">
-                            <label for="frParentName" data-hr>Ime i prezime roditelja</label>
-                            <label for="frParentName" data-en>Parent's full name</label>
+                    <div class="fr-fields">
+                        <div class="fr-field fr-span-3">
+                            <label for="frParentName"><span data-hr>Ime i prezime roditelja</span><span data-en>Parent's full name</span></label>
                             <input type="text" id="frParentName" name="parent_name" autocomplete="name" maxlength="100" required>
                         </div>
-                        <div class="fr-field">
-                            <label for="frPhone" data-hr>Broj telefona</label>
-                            <label for="frPhone" data-en>Phone number</label>
+                        <div class="fr-field fr-span-3">
+                            <label for="frPhone"><span data-hr>Broj telefona</span><span data-en>Phone number</span></label>
                             <input type="tel" id="frPhone" name="parent_phone" autocomplete="tel" placeholder="+385" maxlength="30" required>
                         </div>
-                    </div>
-                    <div class="fr-date-row">
-                        <div class="fr-field">
-                            <label for="frEmail" data-hr>E-mail adresa</label>
-                            <label for="frEmail" data-en>E-mail address</label>
+                        <div class="fr-field fr-span-3">
+                            <label for="frEmail"><span data-hr>E-mail adresa</span><span data-en>E-mail address</span></label>
                             <input type="email" id="frEmail" name="parent_email" autocomplete="email" maxlength="100" required>
                         </div>
-                        <div class="fr-field">
-                            <label for="frChildName" data-hr>Ime djeteta</label>
-                            <label for="frChildName" data-en>Child's name</label>
+                        <div class="fr-field fr-span-2">
+                            <label for="frChildName"><span data-hr>Ime djeteta</span><span data-en>Child's name</span></label>
                             <input type="text" id="frChildName" name="child_name" maxlength="100" required>
                         </div>
-                        <div class="fr-field" style="flex:0 1 140px;">
-                            <label for="frChildAge" data-hr>Dob djeteta</label>
-                            <label for="frChildAge" data-en>Child's age</label>
+                        <div class="fr-field fr-span-1">
+                            <label for="frChildAge"><span data-hr>Dob djeteta</span><span data-en>Child's age</span></label>
                             <input type="number" id="frChildAge" name="child_age" min="1" max="16">
                         </div>
-                    </div>
-                    <div class="fr-date-row">
-                        <div class="fr-field">
-                            <label for="frNotes" data-hr>Napomena (nije obavezno)</label>
-                            <label for="frNotes" data-en>Anything we should know (optional)</label>
+                        <div class="fr-field fr-span-6">
+                            <label for="frNotes"><span data-hr>Napomena (nije obavezno)</span><span data-en>Anything we should know (optional)</span></label>
                             <textarea id="frNotes" name="notes" rows="2" maxlength="500"></textarea>
                         </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- STEP 4 -->
-                <div class="fr-step">
+            <!-- STEP 4: the ticket fills in, and the heart fills up, as the form is completed -->
+            <section class="fr-band fr-band-red">
+                <div class="container">
                     <div class="fr-step-head">
                         <span class="fr-step-num">4</span>
-                        <h2 data-hr>Pošalji zahtjev</h2>
-                        <h2 data-en>Send your request</h2>
+                        <h2 data-hr>Provjeri i pošalji</h2>
+                        <h2 data-en>Check and send</h2>
                     </div>
-                    <button type="submit" class="fr-submit" id="frSubmit">
-                        <span data-hr>Rezerviraj svog Adventure Frienda</span>
-                        <span data-en>Book your Adventure Friend</span>
-                    </button>
-                    <div class="fr-error" id="frError" style="display:none;"></div>
+                    <div class="fr-ticket">
+                        <div class="fr-heart" id="frHeart" data-fill="0" aria-hidden="true">
+                            <svg viewBox="0 0 120 110">
+                                <defs>
+                                    <clipPath id="frHeartClip"><path d="M60 104C22 76 6 56 6 34 6 17 19 6 33 6c12 0 21 6 27 17C66 12 75 6 87 6c14 0 27 11 27 28 0 22-16 42-54 70z"/></clipPath>
+                                </defs>
+                                <path class="fr-heart-back" d="M60 104C22 76 6 56 6 34 6 17 19 6 33 6c12 0 21 6 27 17C66 12 75 6 87 6c14 0 27 11 27 28 0 22-16 42-54 70z"/>
+                                <g clip-path="url(#frHeartClip)"><rect class="fr-heart-fill" x="0" y="0" width="120" height="110"/></g>
+                                <path class="fr-heart-edge" d="M60 104C22 76 6 56 6 34 6 17 19 6 33 6c12 0 21 6 27 17C66 12 75 6 87 6c14 0 27 11 27 28 0 22-16 42-54 70z"/>
+                                <path class="fr-heart-stitch" d="M60 93C28 69 15 52 15 35c0-12 9-20 19-20 11 0 19 7 26 21 7-14 15-21 26-21 10 0 19 8 19 20 0 17-13 34-45 58z"/>
+                            </svg>
+                            <img id="frHeartPhoto" alt="" hidden>
+                        </div>
+                        <dl class="fr-ticket-lines">
+                            <div><dt><span data-hr>Prijatelj</span><span data-en>Friend</span></dt><dd id="frSumFriend"></dd></div>
+                            <div><dt><span data-hr>Termin</span><span data-en>Time</span></dt><dd id="frSumWhen"></dd></div>
+                            <div><dt><span data-hr>Dijete</span><span data-en>Child</span></dt><dd id="frSumChild"></dd></div>
+                            <div><dt><span data-hr>Cijena</span><span data-en>Price</span></dt><dd id="frSumPrice">30,00 &euro;</dd></div>
+                        </dl>
+                        <div class="fr-ticket-send">
+                            <button type="submit" class="fr-btn fr-submit" id="frSubmit">
+                                <span data-hr>Pošalji zahtjev</span><span data-en>Send request</span>
+                            </button>
+                            <p class="fr-note" data-hr>Javit ćemo vam se da potvrdimo termin. Podatke koristimo samo za ovu rezervaciju: <a href="/privacy">privatnost</a>.</p>
+                            <p class="fr-note" data-en>We will contact you to confirm the time. We use your details only for this booking: <a href="/privacy">privacy</a>.</p>
+                        </div>
+                    </div>
+                    <div class="fr-error" id="frError" role="alert" style="display:none;"></div>
                 </div>
-            </form>
+            </section>
+        </form>
 
-            <!-- CERTIFICATE (shown after booking) -->
-            <div id="frDone" style="display:none;">
+        <!-- CERTIFICATE (shown after booking) -->
+        <section class="fr-band fr-band-sky" id="frDone" style="display:none;">
+            <div class="container">
                 <div class="fr-certificate">
-                    <img src="images/logo.png" alt="" class="fr-cert-crest">
+                    <img src="images/friends/adventure-friends-logo.webp" alt="Adventure Friends" class="fr-cert-crest" width="880" height="884">
                     <p class="fr-cert-label" data-hr>Rezervacija zaprimljena</p>
                     <p class="fr-cert-label" data-en>Booking received</p>
                     <h2 class="fr-cert-friend" id="frCertFriend"></h2>
@@ -163,32 +227,27 @@
                     <p class="fr-cert-promise" data-hr>Hvala vam! Javit ćemo vam se u najkraćem roku kako bismo potvrdili termin.</p>
                     <p class="fr-cert-promise" data-en>Thank you! We will get back to you as soon as possible to confirm your appointment.</p>
                     <div class="fr-cert-actions">
-                        <button type="button" class="fr-cert-btn" id="frPrint">
-                            <span data-hr>Ispiši</span><span data-en>Print</span>
-                        </button>
-                        <button type="button" class="fr-cert-btn" id="frAgain">
-                            <span data-hr>Nova rezervacija</span><span data-en>Book another</span>
-                        </button>
+                        <button type="button" class="fr-cert-btn" id="frPrint"><span data-hr>Ispiši</span><span data-en>Print</span></button>
+                        <button type="button" class="fr-cert-btn" id="frAgain"><span data-hr>Nova rezervacija</span><span data-en>Book another</span></button>
                     </div>
                 </div>
             </div>
+        </section>
 
-            <hr class="fr-seam">
-
-            <!-- OUTFITS, display only -->
-            <div class="fr-outfits">
-                <div class="fr-step-head">
-                    <span class="fr-step-num">&#9733;</span>
-                    <h2 data-hr>Obucite svog prijatelja</h2>
+        <!-- OUTFITS, display only -->
+        <section class="fr-band fr-band-mint">
+            <div class="container">
+                <div class="fr-outfits-head">
+                    <h2 data-hr>Obuci svog prijatelja</h2>
                     <h2 data-en>Dress your friend</h2>
+                    <p data-hr>Odjeću i dodatke biraš kod nas u Kraljevstvu, kad upoznaš svog prijatelja. Ne moraš ih rezervirati.</p>
+                    <p data-en>You choose clothes and accessories here in the Kingdom, once you have met your friend. No need to book them.</p>
                 </div>
-                <p class="fr-outfits-note" data-hr>Odjeću i dodatke birate kod nas u Kraljevstvu, nakon što upoznate svog prijatelja. Cijene su ovdje da znate što vas čeka.</p>
-                <p class="fr-outfits-note" data-en>Clothing and accessories are chosen here in the Kingdom, once you have met your friend. The prices are here so you know what to expect.</p>
-                <div id="frOutfits"></div>
+                <div class="fr-rail" id="frOutfits"></div>
             </div>
+        </section>
 
-        </div>
-    </section>
+    </main>
 
     <!-- FOOTER -->
     <footer class="footer">

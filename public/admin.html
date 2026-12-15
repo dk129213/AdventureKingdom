@@ -52,40 +52,73 @@
             <button class="dash-tab" data-tab="events">&#x1F3AA; Events</button>
             <button class="dash-tab" data-tab="gallery">&#x1F4F8; Gallery</button>
             <button class="dash-tab" data-tab="arcade">&#x1F579;&#xFE0F; Arcade</button>
-            <button class="dash-tab" data-tab="friends">&#x1F9F8; Adventure Friends</button>
+            <button class="dash-tab" data-tab="friends">&#x1F9F8; Adventure Friends <span class="fr-tab-count" id="frTabCount" hidden></span></button>
         </div>
 
         <div class="dash-content">
 
-            <!-- ADVENTURE FRIENDS TAB -->
+            <!-- ADVENTURE FRIENDS TAB: appointments, kept apart from birthday reservations -->
             <div class="tab-panel" id="tab-friends">
-                <div class="section-card">
-                    <h3>&#x1F9F8; Adventure Friends</h3>
-                    <p id="frAdminCounts" style="margin:0 0 16px;color:#555;"></p>
-                    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px;">
-                        <div style="display:flex;flex-direction:column;gap:4px;">
-                            <label for="frAdminDate" style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#777;">Day view</label>
-                            <input type="date" id="frAdminDate" style="padding:10px;border:2px solid #E5E7EB;border-radius:8px;">
-                        </div>
-                        <button class="filter-btn" id="frAdminToday">Today</button>
-                        <button class="filter-btn" id="frAdminRefresh" style="background:#6B7280;">Refresh</button>
-                    </div>
+                <div class="stats-grid">
+                    <div class="stat-card pending"><div class="stat-label">Waiting for you</div><div class="stat-value" id="frStatPending">-</div></div>
+                    <div class="stat-card confirmed"><div class="stat-label">Confirmed, upcoming</div><div class="stat-value" id="frStatConfirmed">-</div></div>
+                    <div class="stat-card"><div class="stat-label">Today</div><div class="stat-value" id="frStatToday">-</div></div>
+                    <div class="stat-card total"><div class="stat-label">All time</div><div class="stat-value" id="frStatTotal">-</div></div>
+                </div>
 
-                    <h4 style="margin:18px 0 8px;">Appointments that day</h4>
-                    <div style="overflow-x:auto;">
-                        <table class="data-table">
-                            <thead><tr><th>Time</th><th>Friend</th><th>Child</th><th>Parent</th><th>Contact</th><th>Status</th><th></th></tr></thead>
-                            <tbody id="frAdminDayBody"></tbody>
+                <div class="quick-view-tabs" id="frViews">
+                    <button class="quick-tab active" data-fr-view="upcoming">&#x23ED; Upcoming</button>
+                    <button class="quick-tab" data-fr-view="pending">&#x23F3; Pending</button>
+                    <button class="quick-tab" data-fr-view="day">&#x1F4C5; Day schedule</button>
+                    <button class="quick-tab" data-fr-view="past">&#x1F4E6; Past</button>
+                    <button class="quick-tab" data-fr-view="all">All</button>
+                    <button class="quick-tab" data-fr-view="stock">&#x1F455; Clothing &amp; stock</button>
+                </div>
+
+                <p class="fr-admin-msg" id="frMsg" role="status"></p>
+
+                <!-- Appointments -->
+                <div id="frListPanel">
+                    <div class="filter-bar">
+                        <input type="text" id="frSearch" placeholder="Search name, e-mail, phone or #number" aria-label="Search appointments" style="min-width:280px;">
+                        <button class="filter-btn" id="frRefresh">Refresh</button>
+                    </div>
+                    <div class="fr-admin-scroll">
+                        <table class="res-table fr-admin-table">
+                            <thead><tr><th>ID</th><th>Date</th><th>Time</th><th>Friend</th><th>Child</th><th>Parent</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="frListBody"></tbody>
                         </table>
                     </div>
+                </div>
 
-                    <h4 style="margin:26px 0 8px;">All upcoming</h4>
-                    <div style="overflow-x:auto;">
-                        <table class="data-table">
-                            <thead><tr><th>Date</th><th>Time</th><th>Friend</th><th>Child</th><th>Parent</th><th>Contact</th><th>Status</th><th></th></tr></thead>
-                            <tbody id="frAdminListBody"></tbody>
+                <!-- One day, every quarter hour -->
+                <div id="frDayPanel" hidden>
+                    <div class="filter-bar">
+                        <input type="date" id="frDay" aria-label="Day">
+                        <button class="filter-btn" id="frDayToday">Today</button>
+                    </div>
+                    <div class="fr-admin-scroll">
+                        <table class="res-table fr-admin-table">
+                            <thead><tr><th>Time</th><th>Friend</th><th>Child</th><th>Parent</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="frDayBody"></tbody>
                         </table>
                     </div>
+                </div>
+
+                <!-- Goods price list: what the law asks for and only the shop knows -->
+                <div id="frStockPanel" hidden>
+                    <p class="fr-admin-help">Clothing is sold as goods, so the published price list must show a code, brand and barcode for every item, and whether it is in stock. Untick an item when it sells out. Saving publishes a new price list straight away.</p>
+                    <p class="fr-admin-help"><strong id="frStockMissing"></strong> <a href="/cjenik" target="_blank" rel="noopener">See the published price list</a></p>
+                    <div class="fr-admin-scroll">
+                        <table class="res-table fr-admin-table">
+                            <thead><tr><th>Item</th><th>Price</th><th>Code (šifra)</th><th>Brand (marka)</th><th>Barcode (barkod)</th><th>In stock</th></tr></thead>
+                            <tbody id="frStockBody"></tbody>
+                        </table>
+                    </div>
+                    <p style="margin-top:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+                        <button class="action-btn confirm" id="frStockSave" style="padding:12px 22px;">Save and publish</button>
+                        <span id="frStockMsg" role="status"></span>
+                    </p>
                 </div>
             </div>
 
@@ -400,6 +433,26 @@
                 <textarea id="rejectReason" rows="3" style="width:100%;padding:10px;border:2px solid #E5E7EB;border-radius:8px;font-family:var(--font-body);"></textarea>
             </div>
             <button class="action-btn reject" id="confirmRejectBtn" style="width:100%;padding:12px;">Confirm Rejection</button>
+        </div>
+    </div>
+
+    <!-- Adventure Friends: details and rejection, separate from the birthday ones above -->
+    <div id="frDetailModal" class="modal-overlay" style="display:none;">
+        <div class="modal">
+            <button class="modal-close" data-fr-close aria-label="Close">&times;</button>
+            <h3 id="frDetailTitle">Adventure Friends booking</h3>
+            <div id="frDetailBody"></div>
+        </div>
+    </div>
+
+    <div id="frRejectModal" class="modal-overlay" style="display:none;">
+        <div class="modal" style="max-width:420px;">
+            <button class="modal-close" data-fr-close aria-label="Close">&times;</button>
+            <h3>Reject this booking</h3>
+            <p id="frRejectWho" style="margin:0 0 14px;"></p>
+            <label for="frRejectReason" style="display:block;font-weight:600;margin-bottom:6px;">Reason (optional, the customer will read it)</label>
+            <textarea id="frRejectReason" rows="3" maxlength="500" style="width:100%;padding:10px;border:2px solid #E5E7EB;border-radius:8px;font-family:var(--font-body);margin-bottom:14px;"></textarea>
+            <button class="action-btn reject" id="frRejectSend" style="width:100%;padding:12px;">Reject and e-mail the customer</button>
         </div>
     </div>
 

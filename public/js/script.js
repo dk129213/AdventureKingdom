@@ -5,9 +5,9 @@
 document.addEventListener('DOMContentLoaded', () => {
     const navbar = document.getElementById('navbar');
     const hamburger = document.getElementById('hamburger');
-    const navLinks = document.getElementById('navLinks');
+    const navPanel = document.getElementById('navPanel');
+    const navClose = document.getElementById('navClose');
     const floatingBtn = document.getElementById('floatingBtn');
-    const langToggle = document.getElementById('langToggle');
 
     // --- Language Switcher ---
     let currentLang = localStorage.getItem('ak-lang') || 'hr';
@@ -20,35 +20,44 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('ak-lang', lang);
     }
 
-    if (langToggle) {
-        langToggle.addEventListener('click', () => {
+    // One toggle in the bar, one at the top of the mobile drawer.
+    document.querySelectorAll('.lang-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
             setLanguage(currentLang === 'hr' ? 'en' : 'hr');
         });
-    }
+    });
 
-    // --- Mobile Menu ---
+    // --- Mobile menu ---
     const overlay = document.createElement('div');
     overlay.className = 'nav-overlay';
     document.body.appendChild(overlay);
 
-    function closeMenu() {
-        if (hamburger) hamburger.classList.remove('active');
-        if (navLinks) navLinks.classList.remove('active');
-        overlay.classList.remove('active');
-        document.body.style.overflow = '';
+    function setMenu(open) {
+        if (!navPanel || !hamburger) return;
+        navPanel.classList.toggle('active', open);
+        overlay.classList.toggle('active', open);
+        hamburger.setAttribute('aria-expanded', String(open));
+        document.body.style.overflow = open ? 'hidden' : '';
     }
 
-    if (hamburger) {
+    function closeMenu() {
+        const wasOpen = navPanel && navPanel.classList.contains('active');
+        setMenu(false);
+        if (wasOpen) hamburger.focus({ preventScroll: true });
+    }
+
+    if (hamburger && navPanel) {
         hamburger.addEventListener('click', () => {
-            hamburger.classList.toggle('active');
-            navLinks.classList.toggle('active');
-            overlay.classList.toggle('active');
-            document.body.style.overflow = navLinks.classList.contains('active') ? 'hidden' : '';
+            setMenu(true);
+            if (navClose) navClose.focus({ preventScroll: true });
         });
+        if (navClose) navClose.addEventListener('click', closeMenu);
+        navPanel.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+        // Rotating a tablet to landscape brings the desktop bar back; do not leave the page locked.
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
     }
 
     overlay.addEventListener('click', closeMenu);
-    if (navLinks) navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
 
     // --- Navbar scroll effect ---
     if (navbar && !navbar.classList.contains('scrolled')) {

@@ -39,7 +39,7 @@
     --font-heading: 'Fredoka', sans-serif;
     --font-body: 'Baloo 2', sans-serif;
 
-    --nav-height: 70px;
+    --nav-height: 80px;
     --transition: 0.3s ease;
 }
 
@@ -78,48 +78,47 @@ img { max-width: 100%; display: block; }
     padding: 0 20px;
 }
 
-/* --- NAVBAR --- */
+/* --- NAVBAR ---
+   Three zones on desktop: logo, links, then language + the one yellow button. Below 1024px
+   the links move into a drawer (.nav-panel) that slides in from the right. */
 .navbar {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     height: var(--nav-height);
-    background: rgba(15, 27, 61, 0.95);
-    backdrop-filter: blur(10px);
+    background: rgba(11, 23, 42, 0.9);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     z-index: 1000;
-    transition: var(--transition);
-    border-bottom: 2px solid rgba(255, 215, 0, 0.2);
+    transition: box-shadow 0.3s ease;
 }
 
-.navbar.scrolled {
-    background: rgba(10, 18, 41, 0.98);
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-    border-bottom-color: var(--gold);
-}
+.navbar.scrolled { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28); }
 
 .nav-container {
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0 24px;
     height: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 24px;
 }
 
 .nav-logo {
     display: flex;
     align-items: center;
     gap: 10px;
-    z-index: 1001;
+    flex-shrink: 0;
 }
 
 .nav-logo-img {
-    height: 46px;
+    height: 50px;
     width: auto;
     object-fit: contain;
-    border-radius: 4px;
 }
 
 .logo-text {
@@ -127,129 +126,105 @@ img { max-width: 100%; display: block; }
     font-size: 1.3rem;
     font-weight: 700;
     color: var(--gold);
+    white-space: nowrap;
 }
 
 .nav-links {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 24px;
 }
 
+/* display:flex matters: as plain inline links their padding takes up no room in the list,
+   which is what used to pile the drawer items on top of each other. */
 .nav-links a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     color: var(--text-light);
     font-family: var(--font-body);
     font-weight: 600;
-    font-size: 0.95rem;
-    padding: 8px 16px;
-    border-radius: var(--radius-sm);
-    transition: var(--transition);
+    font-size: 1rem;
+    line-height: 1.2;
+    padding: 8px 0;
+    white-space: nowrap;
+    transition: color 0.2s ease;
 }
 
-.nav-links a:hover {
-    color: var(--gold);
-    background: rgba(255, 215, 0, 0.1);
-}
+.nav-links a:hover { color: var(--gold); }
 
-/* --- Arcade link in the main nav ---
-   The arcade is a different world from the rest of the site, so its menu entry borrows the
-   AK Arcade palette (neon on near-black) to set it apart at a glance, while staying quieter
-   than the gold booking button next to it. */
-.nav-links a.nav-arcade {
-    background: linear-gradient(135deg, #2a1150, #140a26);
-    border: 1px solid rgba(45, 226, 230, 0.55);
-    color: #2de2e6;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    text-shadow: 0 0 8px rgba(45, 226, 230, 0.45);
-}
+.nav-crown { width: 16px; height: 16px; fill: var(--gold); flex-shrink: 0; }
 
-/* --- Adventure Friends link in the main nav ---
-   The workshop's own honey, so the three worlds are told apart at a glance: gold for the
-   castle, neon cyan for the arcade, warm honey for the friends. */
-.nav-links a.nav-friends {
-    background: linear-gradient(135deg, #F6E3C4, #EBCF9F);
-    border: 1px solid rgba(201, 130, 31, 0.55);
-    color: #7A5518;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-}
-
-.nav-links a.nav-friends:hover {
-    background: linear-gradient(135deg, #FFF0D8, #F2DDB2);
-    border-color: rgba(201, 130, 31, 0.9);
-    color: #5E3F0F;
-    box-shadow: 0 0 14px rgba(232, 163, 61, 0.4);
-}
-
-.nav-links a.nav-arcade:hover {
-    background: linear-gradient(135deg, #3a1566, #1b0d31);
-    border-color: rgba(255, 62, 165, 0.75);
-    color: #ff3ea5;
-    text-shadow: 0 0 10px rgba(255, 62, 165, 0.6);
-    box-shadow: 0 0 14px rgba(255, 62, 165, 0.35);
-}
-
-.nav-cta {
-    background: linear-gradient(135deg, var(--gold), var(--gold-dark)) !important;
-    color: var(--bg-dark) !important;
-    font-weight: 700 !important;
-    padding: 8px 20px !important;
-    border-radius: var(--radius-lg) !important;
-    box-shadow: var(--shadow-gold);
-}
-
-.nav-cta:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 24px rgba(255,215,0,0.5) !important;
-}
-
-/* Language Toggle — clean HR | EN */
-.lang-toggle {
+.nav-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
-    background: rgba(255, 215, 0, 0.12);
-    border: 1.5px solid rgba(255, 215, 0, 0.35);
-    border-radius: var(--radius-lg);
-    padding: 5px 14px;
-    cursor: pointer;
-    transition: var(--transition);
-    font-family: var(--font-heading);
-    font-weight: 700;
-    font-size: 0.85rem;
-    color: var(--gold);
-    z-index: 1001;
-    letter-spacing: 1px;
+    gap: 16px;
+    flex-shrink: 0;
 }
 
-.lang-toggle:hover {
-    background: rgba(255, 215, 0, 0.25);
-    border-color: var(--gold);
-}
-
-.lang-divider {
-    opacity: 0.4;
-    margin: 0 2px;
-}
-
-.lang-switch {
-    opacity: 0.5;
-    font-weight: 500;
-}
-
-/* Hamburger */
-.hamburger {
-    display: none;
-    flex-direction: column;
+.navbar .nav-cta {
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-    gap: 5px;
-    width: 36px;
-    height: 36px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+    color: var(--bg-dark);
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    padding: 10px 22px;
+    border-radius: 999px;
+    box-shadow: var(--shadow-gold);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.navbar .nav-cta:hover {
+    color: var(--bg-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 24px rgba(255, 215, 0, 0.5);
+}
+
+/* Language toggle: always reads EN | HR, the current one lit in gold */
+.lang-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: none;
+    border: none;
+    padding: 10px 4px;
+    cursor: pointer;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.lang-opt { transition: color 0.2s ease; }
+.lang-toggle:hover .lang-opt { color: #fff; }
+.lang-divider { opacity: 0.45; }
+
+[data-lang="hr"] .lang-toggle .lang-opt-hr,
+[data-lang="en"] .lang-toggle .lang-opt-en { color: var(--gold); }
+
+/* Hamburger and drawer close */
+.hamburger,
+.nav-close {
+    display: none;
+    width: 44px;
+    height: 44px;
     background: none;
     border: none;
     cursor: pointer;
-    z-index: 1001;
-    padding: 4px;
+}
+
+.hamburger {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px;
+    margin-right: -8px;
 }
 
 .hamburger span {
@@ -258,13 +233,87 @@ img { max-width: 100%; display: block; }
     height: 3px;
     background: var(--gold);
     border-radius: 3px;
-    transition: var(--transition);
-    transform-origin: center;
 }
 
-.hamburger.active span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
-.hamburger.active span:nth-child(2) { opacity: 0; transform: scaleX(0); }
-.hamburger.active span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+.nav-close { margin-right: -10px; padding: 10px; }
+.nav-close svg { display: block; width: 24px; height: 24px; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; fill: none; }
+
+.nav-panel-head,
+.nav-panel-cta { display: none; }
+
+.navbar a:focus-visible,
+.navbar button:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
+    border-radius: 6px;
+}
+
+/* Narrow laptops: the same single line, slightly tighter */
+@media (min-width: 1024px) and (max-width: 1239.98px) {
+    .nav-container { gap: 14px; padding: 0 18px; }
+    .nav-logo-img { height: 42px; }
+    .logo-text { font-size: 1.1rem; }
+    .nav-links { gap: 15px; }
+    .nav-links a, .navbar .nav-cta { font-size: 0.9rem; }
+    .navbar .nav-cta { padding: 9px 16px; }
+    .nav-actions { gap: 10px; }
+}
+
+@media (max-width: 1023.98px) {
+    .hamburger { display: flex; }
+    .nav-close { display: block; }
+    .nav-actions .nav-cta { display: none; }
+    .nav-actions { gap: 8px; }
+
+    .nav-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        z-index: 1; /* above the bar's own language toggle */
+        width: min(340px, 88vw);
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: #0B172A;
+        box-shadow: -8px 0 40px rgba(0, 0, 0, 0.5);
+        padding: 0 24px 32px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        transform: translateX(105%);
+        visibility: hidden;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.35s;
+    }
+
+    .nav-panel.active {
+        transform: none;
+        visibility: visible;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+    }
+
+    .nav-panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: 0 0 var(--nav-height);
+        margin-bottom: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-links {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .nav-links a { font-size: 1.15rem; padding: 8px 0; }
+    .nav-panel-cta { display: block; margin-top: 8px; }
+    .nav-links .nav-cta { width: 100%; padding: 14px 22px; font-size: 1.1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-panel, .nav-panel.active { transition: none; }
+}
 
 /* --- HERO SECTION — Castle Wall --- */
 .hero {
@@ -1789,37 +1838,11 @@ img { max-width: 100%; display: block; }
     .gallery-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
+@media (max-width: 1023.98px) {
+    :root { --nav-height: 64px; }
+}
+
 @media (max-width: 768px) {
-    :root { --nav-height: 60px; }
-
-    .hamburger { display: flex; }
-
-    .nav-links {
-        position: fixed;
-        top: 0;
-        right: -100%;
-        width: 280px;
-        height: 100vh;
-        background: var(--bg-darker);
-        flex-direction: column;
-        justify-content: center;
-        gap: 4px;
-        padding: 80px 32px 40px;
-        transition: right 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-        box-shadow: -8px 0 40px rgba(0,0,0,0.5);
-    }
-
-    .nav-links.active { right: 0; }
-
-    .nav-links a {
-        font-size: 1.1rem;
-        padding: 14px 20px;
-        width: 100%;
-        text-align: left;
-    }
-
-    .nav-cta { text-align: center !important; margin-top: 16px; }
-
     .hero-mascot { width: 180px; height: 180px; }
     .hero-glow { width: 350px; height: 350px; }
     .hero-window { width: 140px; opacity: 0.4; }
@@ -2246,4 +2269,143 @@ img { max-width: 100%; display: block; }
     .arcade-promo-logo { max-width: 240px; margin: 0 auto; }
     .arcade-promo-text { margin-left: auto; margin-right: auto; }
     .arcade-promo-games { justify-content: center; }
+}
+
+/* ========== ADVENTURE FRIENDS (homepage section) ==========
+   Crown gold, ribbon red and navy from the Adventure Friends logo, with the same scalloped
+   felt edge as the booking page. */
+.friends-promo {
+    --fp-scallop: 20px;
+    position: relative;
+    padding: 70px 0 64px;
+    color: #0B1D36;
+    background:
+        radial-gradient(circle at 24% 34%, rgba(255, 244, 200, 0.9), transparent 34%),
+        repeating-conic-gradient(from 0deg at 24% 34%, rgba(255, 255, 255, 0.2) 0 9deg, transparent 9deg 18deg),
+        #FFC72C;
+}
+
+.friends-promo::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 100%;
+    height: var(--fp-scallop);
+    margin-top: -1px;
+    background: radial-gradient(circle at 50% 0, #FFC72C calc(var(--fp-scallop) - 1px), transparent var(--fp-scallop)) 50% 0 / calc(var(--fp-scallop) * 2) var(--fp-scallop) repeat-x;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.friends-promo-inner { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.friends-promo-logo img { width: 100%; max-width: 400px; height: auto; margin: 0 auto; }
+.friends-promo-copy h2 { font-family: var(--font-heading); font-weight: 700; font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.06; margin-bottom: 16px; text-wrap: balance; }
+.friends-promo-copy p { font-size: 1.15rem; line-height: 1.5; max-width: 34em; margin-bottom: 26px; text-wrap: pretty; }
+.friends-promo-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+
+.friends-promo-btn {
+    display: inline-block;
+    padding: 16px 30px;
+    border-radius: 999px;
+    background: #C8102E;
+    color: #fff;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 1.15rem;
+    line-height: 1.2;
+    box-shadow: 0 5px 0 #9C0B22;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.friends-promo-btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #9C0B22; }
+.friends-promo-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9C0B22; }
+.friends-promo-price { font-family: var(--font-heading); font-size: 1.8rem; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.friends-promo-anchor { font-size: 0.88rem; }
+
+.friends-promo-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px; margin-top: 44px; }
+.friends-promo-row:empty { display: none; }
+.friends-promo-row a { display: block; text-align: center; font-family: var(--font-heading); font-weight: 600; font-size: 0.98rem; line-height: 1.2; text-wrap: balance; }
+.friends-promo-window { display: block; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 50% 50% 14px 14px; background: #fff; margin-bottom: 10px; transition: transform 0.2s ease; }
+.friends-promo-window img { width: 100%; height: 100%; object-fit: contain; }
+.friends-promo-row a:hover .friends-promo-window { transform: translateY(-5px) rotate(-2deg); }
+.friends-promo a:focus-visible, .peek:focus-visible { outline: 3px solid #0B1D36; outline-offset: 4px; border-radius: 14px; }
+
+@media (max-width: 900px) {
+    .friends-promo-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 12px; }
+}
+
+@media (max-width: 768px) {
+    .friends-promo {
+        --fp-scallop: 14px;
+        padding: 48px 0 44px;
+        background:
+            radial-gradient(circle at 50% 17%, rgba(255, 244, 200, 0.9), transparent 44%),
+            repeating-conic-gradient(from 0deg at 50% 17%, rgba(255, 255, 255, 0.2) 0 9deg, transparent 9deg 18deg),
+            #FFC72C;
+    }
+    .friends-promo-inner { grid-template-columns: 1fr; gap: 22px; text-align: center; }
+    .friends-promo-logo img { max-width: 250px; }
+    .friends-promo-copy p { margin-left: auto; margin-right: auto; }
+    .friends-promo-buy { flex-direction: column; }
+    .friends-promo-row { margin-top: 34px; }
+    .friends-promo-row a { font-size: 0.86rem; }
+}
+
+/* ========== PEEKING LION (link to Adventure Friends) ==========
+   Fixed to the right edge. At rest the lion is half hidden behind the edge of the screen; on
+   hover he slides in until the straight cut on his side meets the edge. Sits above sections
+   (40) and below the navbar, menus and cookie banner (999+). --peek is the overall size. */
+.peek {
+    --peek: clamp(128px, 11.5vw, 176px);
+    position: fixed;
+    right: 0;
+    top: 50%;
+    z-index: 40;
+    width: var(--peek);
+    height: calc(var(--peek) * 1.42);
+    margin-top: calc(var(--peek) * -0.71);
+    overflow: hidden;               /* keeps the hidden half from widening the page */
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 0.3s ease, visibility 0s;
+}
+
+.peek-text { position: absolute; top: 0; right: 3px; width: calc(100% - 3px); height: auto; transform-origin: 100% 50%; transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1), opacity 0.25s ease; }
+
+.peek-lion {
+    position: absolute;
+    bottom: 0;
+    right: -8%;
+    width: 76%;
+    transform: translateX(34%);
+    transition: transform 0.45s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.peek-lion img { width: 100%; height: auto; transform-origin: 100% 100%; animation: peekBob 4s ease-in-out infinite; }
+
+.peek:hover .peek-lion, .peek:focus-visible .peek-lion, .peek.is-out .peek-lion { transform: none; }
+.peek:hover .peek-text { transform: scale(1.03); }
+.peek.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s ease, visibility 0s 0.3s; }
+
+@keyframes peekBob {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-3.5deg) translateY(1%); }
+}
+
+/* Below 1100px there is no free margin beside the content, so after popping out once to say
+   hello only the lion's face stays, tucked in above the booking button. */
+@media (max-width: 1100px) {
+    .peek { --peek: 124px; top: auto; bottom: 88px; margin-top: 0; }
+    .peek-text { width: calc(var(--peek) - 3px); }
+    .peek-lion { width: calc(var(--peek) * 0.76); right: calc(var(--peek) * -0.08); }
+    .peek:not(.is-out):not(:hover):not(:focus-visible) { width: 60px; height: 112px; }
+    .peek:not(.is-out):not(:hover):not(:focus-visible) .peek-text { opacity: 0; }
+    .peek:not(.is-out):not(:hover):not(:focus-visible) .peek-lion { transform: translateX(22px); }
+}
+
+@media (max-width: 768px) {
+    .peek { --peek: 112px; bottom: 80px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .peek-lion img { animation: none; }
+    .peek, .peek-text, .peek-lion { transition: none; }
 }

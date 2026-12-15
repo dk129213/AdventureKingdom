@@ -100,34 +100,50 @@
 </head>
 <body>
     <!-- NAVIGATION -->
-    <nav class="navbar" id="navbar">
+    <nav class="navbar" id="navbar" aria-label="Glavni izbornik">
         <div class="nav-container">
+            <!-- Left: logo -->
             <a href="#hero" class="nav-logo">
-                <img src="images/logo.png" alt="Adventure Kingdom" class="nav-logo-img">
+                <img src="images/logo.png" alt="" class="nav-logo-img">
                 <span class="logo-text">Adventure Kingdom</span>
             </a>
-            <button class="lang-toggle" id="langToggle" aria-label="Switch language">
-                <span data-hr>HR</span><span data-en>EN</span>
-                <span class="lang-divider">|</span>
-                <span class="lang-switch" data-hr>EN</span>
-                <span class="lang-switch" data-en>HR</span>
-            </button>
-            <button class="hamburger" id="hamburger" aria-label="Otvori izbornik">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-            <ul class="nav-links" id="navLinks">
-                <li><a href="#about"><span data-hr>O Nama</span><span data-en>About Us</span></a></li>
-                <li><a href="#ourstory"><span data-hr>Naša Priča</span><span data-en>Our Story</span></a></li>
-                <li><a href="#services"><span data-hr>Usluge</span><span data-en>Services</span></a></li>
-                <li><a href="#gallery"><span data-hr>Galerija</span><span data-en>Gallery</span></a></li>
-                <li><a href="#events"><span data-hr>Događanja</span><span data-en>Events</span></a></li>
-                <li><a href="arcade/" class="nav-arcade"><span data-hr>Arkada</span><span data-en>Arcade</span></a></li>
-                  <li><a href="/adventure-friends" class="nav-friends"><span data-hr>Adventure Friends</span><span data-en>Adventure Friends</span></a></li>
-                <li><a href="#contact"><span data-hr>Kontakt</span><span data-en>Contact</span></a></li>
-                <li><a href="rezervacija.html" class="nav-cta"><span data-hr>Rezerviraj</span><span data-en>Book Now</span></a></li>
-            </ul>
+
+            <!-- Center: links. Below 1024px this panel becomes the slide-in drawer. -->
+            <div class="nav-panel" id="navPanel">
+                <div class="nav-panel-head">
+                    <button type="button" class="lang-toggle" aria-label="Promijeni jezik / Switch language">
+                        <span class="lang-opt lang-opt-en">EN</span>
+                        <span class="lang-divider" aria-hidden="true">|</span>
+                        <span class="lang-opt lang-opt-hr">HR</span>
+                    </button>
+                    <button type="button" class="nav-close" id="navClose" aria-label="Zatvori izbornik / Close menu">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+                    </button>
+                </div>
+                <ul class="nav-links" id="navLinks">
+                    <li><a href="#about"><span data-hr>O nama</span><span data-en>About Us</span></a></li>
+                    <li><a href="#services"><span data-hr>Usluge</span><span data-en>Services</span></a></li>
+                    <li><a href="#gallery"><span data-hr>Galerija</span><span data-en>Gallery</span></a></li>
+                    <li><a href="#events"><span data-hr>Događanja</span><span data-en>Events</span></a></li>
+                    <li><a href="/arcade/"><span data-hr>Arkada</span><span data-en>Arcade</span></a></li>
+                    <li><a href="/adventure-friends" class="nav-friends"><svg class="nav-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5h18v2.2H3zM3 16.5 1.8 6.8l5.6 4L12 3.5l4.6 7.3 5.6-4L21 16.5z"/></svg><span>Adventure Friends</span></a></li>
+                    <li><a href="#contact"><span data-hr>Kontakt</span><span data-en>Contact</span></a></li>
+                    <li class="nav-panel-cta"><a href="rezervacija.html" class="nav-cta"><span data-hr>Rezerviraj</span><span data-en>Book Now</span></a></li>
+                </ul>
+            </div>
+
+            <!-- Right: language and the one yellow button -->
+            <div class="nav-actions">
+                <button type="button" class="lang-toggle" id="langToggle" aria-label="Promijeni jezik / Switch language">
+                    <span class="lang-opt lang-opt-en">EN</span>
+                    <span class="lang-divider" aria-hidden="true">|</span>
+                    <span class="lang-opt lang-opt-hr">HR</span>
+                </button>
+                <a href="rezervacija.html" class="nav-cta"><span data-hr>Rezerviraj</span><span data-en>Book Now</span></a>
+                <button type="button" class="hamburger" id="hamburger" aria-label="Otvori izbornik / Open menu" aria-expanded="false" aria-controls="navPanel">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
         </div>
     </nav>
 
@@ -511,6 +527,33 @@
         </div>
     </section>
 
+    <!-- ADVENTURE FRIENDS SECTION -->
+    <section class="friends-promo" id="adventure-friends">
+        <div class="container">
+            <div class="friends-promo-inner">
+                <a class="friends-promo-logo" href="/adventure-friends">
+                    <img src="images/friends/adventure-friends-logo.webp" alt="Adventure Friends" width="880" height="884" loading="lazy">
+                </a>
+                <div class="friends-promo-copy">
+                    <h2 data-hr>Izradi svog plišanog prijatelja</h2>
+                    <h2 data-en>Make your own plush friend</h2>
+                    <p data-hr>Odaberi jednog od osam prijatelja, daj mu posebno srce i povedi ga kući s rodnim listom. U cijeni je i sat vremena igre u Kraljevstvu.</p>
+                    <p data-en>Pick one of eight friends, give them a special heart and take them home with a birth certificate. The price includes an hour of play in the Kingdom.</p>
+                    <div class="friends-promo-buy">
+                        <a href="/adventure-friends" class="friends-promo-btn"><span data-hr>Rezerviraj termin</span><span data-en>Book a time</span></a>
+                        <div>
+                            <strong class="friends-promo-price">30,00 &euro;</strong>
+                            <div class="friends-promo-anchor" data-hr>Cijena na 15.12.2026.: 30,00 &euro;</div>
+                            <div class="friends-promo-anchor" data-en>Price on 15 Dec 2026: 30,00 &euro;</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Filled from the catalogue by js/homeFriends.js -->
+            <ul class="friends-promo-row" id="friendsPromoRow"></ul>
+        </div>
+    </section>
+
     <!-- GALLERY SECTION -->
     <section class="gallery" id="gallery">
         <div class="container">
@@ -750,6 +793,15 @@
         </div>
     </footer>
 
+    <!-- PEEKING LION: link to Adventure Friends
+         Where it goes: the href below.
+         Pictures: peek-lion.webp and peek-text.webp in public/images/friends/ (two files, so the
+         lion can slide in and out while the words stay readable). Styles: ".peek" in style.css. -->
+    <a href="/adventure-friends" class="peek is-hidden" id="friendsPeek" aria-label="Upoznaj Adventure Friends / Meet our Adventure Friends">
+        <img class="peek-text" src="images/friends/peek-text.webp" alt="" width="440" height="233">
+        <span class="peek-lion"><img src="images/friends/peek-lion.webp" alt="" width="440" height="555"></span>
+    </a>
+
     <!-- FLOATING BOOK BUTTON -->
     <a href="rezervacija.html" class="floating-btn" id="floatingBtn" aria-label="Rezerviraj">
         <span class="floating-btn-icon">&#x1F389;</span>
@@ -760,5 +812,6 @@
     <script src="js/cookieConsent.js"></script>
     <script src="js/script.js"></script>
     <script src="js/gallery.js"></script>
+    <script src="js/homeFriends.js"></script>
 </body>
 </html>

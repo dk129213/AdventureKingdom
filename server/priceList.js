@@ -27,11 +27,21 @@
 // 12 November version in full. Transcribed verbatim apart from one stray space inside
 // "( 2. dijete)".
 
+// Adventure Friends (added 16 December 2026, from Adventure_Friends_Price_List_Hats_First.pdf)
+// is in two parts. The experience and the eight friends are services and follow below. The
+// clothing is goods: point III asks more of goods than point IV asks of services (code, brand,
+// unit, barcode, availability), so it is published as a second file. See PRODUCTS.
+
+const { FRIEND_PRICE, FRIEND_ANCHOR, ANCHOR_DATE, FRIENDS, OUTFIT_ITEMS } = require('./friendsCatalogue');
+
 // The statutory reference date for the anchor price (Odluka NN 101/2026, point II).
 const SIDRENA_REFERENCE = '10.9.2026.';
 
 // The date the five services introduced after the reference date had their anchor set.
 const SIDRENA_NEW_SERVICES = '16.11.2026.';
+
+// The date the Adventure Friends prices were set. "2026-12-15" -> "15.12.2026."
+const SIDRENA_FRIENDS = ANCHOR_DATE.split('-').reverse().map(Number).join('.') + '.';
 
 // Identifies the outlet in the published file name (point VI).
 //
@@ -89,9 +99,28 @@ const SERVICES = [
   { naziv: 'Tjedni program, animacija', cijena: 250.0, sidrena: 250.0, posebniOblik: null },
   { naziv: 'Tjedni program, animacija, 1 dan', cijena: 50.0, sidrena: 50.0, posebniOblik: null },
   { naziv: 'Tjedni program, animacija, (2. dijete)', cijena: 175.0, sidrena: 175.0, posebniOblik: null },
+
+  // --- Adventure Friends ---
+  { naziv: 'Adventure Friends doživljaj (plišani prijatelj, srce, vrećica, rodni list, 1 sat igre)', cijena: FRIEND_PRICE, sidrena: FRIEND_ANCHOR, sidrenaOd: SIDRENA_FRIENDS, posebniOblik: null },
+  ...FRIENDS.map((f) => ({
+    naziv: `Adventure Friends doživljaj - ${f.nameHr}`,
+    cijena: FRIEND_PRICE, sidrena: FRIEND_ANCHOR, sidrenaOd: SIDRENA_FRIENDS, posebniOblik: null,
+  })),
 ];
+
+// Clothing and accessories for the plush friends, sold by the piece. Code, brand, barcode and
+// availability are entered in the admin dashboard and joined on by `id` when the file is built.
+const PRODUCTS = OUTFIT_ITEMS.map((i) => ({
+  id: i.id,
+  naziv: `${i.nameHr} za plišanog prijatelja`,
+  jedinicaMjere: 'kom',
+  cijena: i.price,
+  sidrena: i.anchor,
+  sidrenaOd: SIDRENA_FRIENDS,
+  posebniOblik: null,
+}));
 
 /** Look up one service by its exact published name. Used to put the anchor price on the page. */
 const byName = Object.fromEntries(SERVICES.map((s) => [s.naziv, s]));
 
-module.exports = { OUTLET, SERVICES, byName, SIDRENA_REFERENCE, SIDRENA_NEW_SERVICES };
+module.exports = { OUTLET, SERVICES, PRODUCTS, byName, SIDRENA_REFERENCE, SIDRENA_NEW_SERVICES, SIDRENA_FRIENDS };

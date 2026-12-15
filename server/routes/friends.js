@@ -13,10 +13,12 @@ const path = require('path');
 const rateLimit = require('express-rate-limit');
 const { requireAuth, requireRole, requireStaff } = require('../middleware/auth');
 const {
-  FRIENDS, OUTFIT_TIERS, EXPERIENCE, FRIEND_PRICE, SLOTS, SLOT_MINUTES, friendsById,
+  FRIENDS, OUTFIT_TIERS, OUTFIT_ITEMS, EXPERIENCE, FRIEND_PRICE, FRIEND_ANCHOR, ANCHOR_DATE, SLOTS, SLOT_MINUTES, friendsById,
 } = require('../friendsCatalogue');
-const { stmts, availability, book, withFriend } = require('../friendsDb');
-const { notifyFriendOwner, notifyFriendCustomer } = require('../friendsEmail');
+const { stmts, availability, book, withFriend, setStatus, productDetails, saveProducts } = require('../friendsDb');
+const { publishIfChanged } = require('../cjenik');
+const { zagrebNow } = require('../zagrebTime');
+const { notifyFriendOwner, notifyFriendCustomer, notifyFriendStatus } = require('../friendsEmail');
 
 const router = express.Router();
 
@@ -31,6 +33,7 @@ const bookLimiter = rateLimit({
 });
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const STATUSES = ['pending', 'confirmed', 'rejected', 'cancelled'];
 
 // The host serves images with a long cache, and these are injected by script rather than
 // written into the HTML, so they miss the page-level asset stamping. Carrying the file's
@@ -64,6 +67,14 @@ function cleanEmail(value) {
   return value.trim().toLowerCase().slice(0, 100);
 }
 
+/** EAN-8, UPC-A or EAN-13, including the check digit, so a mistyped barcode is never published. */
+function validBarcode(code) {
+  if (!/^(\d{8}|\d{12}|\d{13})$/.test(code)) return false;
+  const digits = [...code].map(Number).reverse();
+  const sum = digits.slice(1).reduce((t, d, i) => t + d * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === digits[0];
+}
+
 /** today..+6 months, matching the birthday form's window. */
 function dateProblem(date) {
   if (!DATE_RE.test(date)) return 'Valid date required (YYYY-MM-DD).';
@@ -78,16 +89,28 @@ function dateProblem(date) {
   return null;
 }
 
+/** True once an appointment's start time has gone by, on the Kingdom's clock rather than the server's. */
+function slotHasPassed(date, slot) {
+  const now = zagrebNow();
+  return `${date} ${slot}` <= `${now.date} ${now.time}`;
+}
+
 // --- PUBLIC: what we offer ---
 router.get('/catalogue', (req, res) => {
+  const details = productDetails();
   res.json({
     success: true,
     price: FRIEND_PRICE,
+    anchor: FRIEND_ANCHOR,
+    anchorDate: ANCHOR_DATE,
     slotMinutes: SLOT_MINUTES,
     slots: SLOTS,
     experience: EXPERIENCE,
     friends: FRIENDS.map((f) => ({ id: f.id, nameHr: f.nameHr, nameEn: f.nameEn, photo: stampedPhoto(f.photo) })),
-    outfits: OUTFIT_TIERS,
+    outfits: OUTFIT_TIERS.map((t) => ({
+      ...t,
+      items: t.items.map((i) => ({ ...i, available: details[i.id].available })),
+    })),
   });
 });
 
@@ -96,7 +119,11 @@ router.get('/availability', (req, res) => {
   const date = String(req.query.date || '');
   const problem = dateProblem(date);
   if (problem) return res.status(400).json({ error: problem });
-  res.json({ success: true, date, slots: availability(date) });
+  res.json({
+    success: true,
+    date,
+    slots: availability(date).map((s) => (slotHasPassed(date, s.slot) ? { ...s, available: false } : s)),
+  });
 });
 
 // --- PUBLIC: make a booking ---
@@ -110,6 +137,7 @@ router.post('/book', bookLimiter, (req, res) => {
     const dateIssue = dateProblem(String(date || ''));
     if (dateIssue) errors.push(dateIssue);
     if (!SLOTS.includes(String(slot || ''))) errors.push('Please choose a valid appointment time.');
+    else if (!dateIssue && slotHasPassed(date, slot)) errors.push('Taj je termin već prošao. / That time has already passed.');
 
     const name = clean(parent_name, 100);
     const phone = cleanPhone(parent_phone);
@@ -161,12 +189,22 @@ const staff = [requireAuth, requireStaff];
 
 router.get('/admin/bookings', staff, (req, res) => {
   try {
-    const rows = stmts.list.all({
-      status: req.query.status || null,
-      date: DATE_RE.test(String(req.query.date || '')) ? req.query.date : null,
-      limit: Math.min(500, Math.max(1, parseInt(req.query.limit, 10) || 200)),
+    const today = zagrebNow().date;
+    const { status, date, view } = req.query;
+    let rows = stmts.list.all({
+      status: STATUSES.includes(status) ? status : null,
+      date: DATE_RE.test(String(date || '')) ? date : null,
+      view: ['upcoming', 'past'].includes(view) ? view : null,
+      today,
+      limit: 1000,
     });
-    res.json({ success: true, data: rows.map(withFriend), counts: stmts.counts.get() });
+    // Searched here rather than in SQL: SQLite only lower-cases A-Z, so "šime" would miss "Šime".
+    const search = String(req.query.search || '').trim().toLowerCase();
+    if (search) {
+      rows = rows.filter((r) => [r.parent_name, r.parent_email, r.parent_phone, r.child_name, `#${r.id}`]
+        .some((v) => String(v).toLowerCase().includes(search)));
+    }
+    res.json({ success: true, data: rows.map(withFriend), counts: stmts.counts.get({ today }) });
   } catch (err) {
     console.error('Adventure Friends list error:', err);
     res.status(500).json({ error: 'Internal server error.' });
@@ -178,7 +216,7 @@ router.get('/admin/day', staff, (req, res) => {
   const problem = DATE_RE.test(date) ? null : 'Valid date required (YYYY-MM-DD).';
   if (problem) return res.status(400).json({ error: problem });
   const booked = Object.fromEntries(
-    stmts.list.all({ status: null, date, limit: 500 })
+    stmts.list.all({ status: null, date, view: null, today: '', limit: 500 })
       .filter((b) => b.status === 'pending' || b.status === 'confirmed')
       .map((b) => [b.slot, withFriend(b)])
   );
@@ -186,15 +224,72 @@ router.get('/admin/day', staff, (req, res) => {
 });
 
 router.post('/admin/:id/status', staff, (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  const status = String((req.body || {}).status || '');
-  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid ID.' });
-  if (!['pending', 'confirmed', 'rejected', 'cancelled'].includes(status)) {
-    return res.status(400).json({ error: 'Invalid status.' });
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { status, reason } = req.body || {};
+    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid ID.' });
+    if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status.' });
+
+    const before = stmts.byId.get(id);
+    if (!before) return res.status(404).json({ error: 'Booking not found.' });
+
+    const cleanReason = status === 'rejected' ? clean(reason, 500) || null : null;
+    // A second click on Confirm must not send the family a second e-mail.
+    if (before.status === status) return res.json({ success: true, data: withFriend(before), emailed: false });
+
+    if (setStatus(id, status, cleanReason) === 'slot_taken') {
+      return res.status(409).json({ error: 'Another booking has that time now. Cancel it first, or ask the family to pick another time.' });
+    }
+
+    const saved = withFriend(stmts.byId.get(id));
+    // As with birthdays: the customer hears about a confirmation or a rejection. Not when the
+    // time has already gone, though: tidying up old entries must not mail anybody.
+    const emailed = ['confirmed', 'rejected'].includes(status) && !slotHasPassed(saved.booking_date, saved.slot);
+    res.json({ success: true, data: saved, emailed });
+    if (emailed) notifyFriendStatus(saved).catch(() => {});
+  } catch (err) {
+    console.error('Adventure Friends status error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
   }
-  if (!stmts.byId.get(id)) return res.status(404).json({ error: 'Booking not found.' });
-  stmts.setStatus.run({ id, status });
-  res.json({ success: true, data: withFriend(stmts.byId.get(id)) });
+});
+
+// --- ADMIN: code, brand, barcode and stock of the clothing (goods price list, point III) ---
+const admin = [requireAuth, requireRole('admin')];
+
+router.get('/admin/products', admin, (req, res) => {
+  const details = productDetails();
+  res.json({
+    success: true,
+    data: OUTFIT_ITEMS.map((i) => ({ id: i.id, nameHr: i.nameHr, nameEn: i.nameEn, price: i.price, ...details[i.id] })),
+  });
+});
+
+router.put('/admin/products', admin, (req, res) => {
+  try {
+    const rows = (req.body || {}).products;
+    if (!Array.isArray(rows) || !rows.length || rows.length > OUTFIT_ITEMS.length) {
+      return res.status(400).json({ error: 'Nothing to save.' });
+    }
+    const known = Object.fromEntries(OUTFIT_ITEMS.map((i) => [i.id, i]));
+    const cleaned = [];
+    for (const r of rows) {
+      const item = known[(r || {}).id];
+      if (!item) return res.status(400).json({ error: 'Unknown item.' });
+      const barkod = clean(r.barkod, 20).replace(/[\s-]/g, '');
+      if (barkod && !validBarcode(barkod)) {
+        return res.status(400).json({ error: `${item.nameEn}: that barcode is not valid. Check the digits under the bars.`, id: item.id });
+      }
+      // A leading = + - or @ would be run as a formula when the file is opened in Excel.
+      const text = (v, max) => clean(v, max).replace(/^[=+\-@\s]+/, '');
+      cleaned.push({ id: item.id, sifra: text(r.sifra, 40), marka: text(r.marka, 60), barkod, available: r.available !== false });
+    }
+    saveProducts(cleaned);
+    const version = publishIfChanged('proizvodi');
+    res.json({ success: true, file: version.file });
+  } catch (err) {
+    console.error('Adventure Friends products error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  }
 });
 
 // --- ADMIN: permanent delete ---

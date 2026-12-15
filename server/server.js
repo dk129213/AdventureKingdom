@@ -82,7 +82,10 @@ const isArcadeRequest = (req) => req.path.startsWith('/arcade/') || req.path.sta
 // that automated tools be able to collect prices in real time, which the limiters block.
 // Everything under /cjenik is public, read-only price data.
 const isPriceListRequest = (req) => req.path === '/cjenik' || req.path.startsWith('/cjenik/');
-const isExempt = (req) => isArcadeRequest(req) || isPriceListRequest(req);
+// The Adventure Friends pictures do not count either. The homepage and the booking page show a
+// dozen of them each, which would use up a family's allowance before anyone had booked anything.
+const isFriendsPicture = (req) => req.method === 'GET' && req.path.startsWith('/images/friends/');
+const isExempt = (req) => isArcadeRequest(req) || isPriceListRequest(req) || isFriendsPicture(req);
 app.use((req, res, next) => (isExempt(req) ? next() : globalLimiter(req, res, next)));
 app.use((req, res, next) => (isExempt(req) ? next() : slowDown(req, res, next)));
 
@@ -266,6 +269,30 @@ function runScheduledBackup() {
 // Run backup on startup and every 24 hours
 runScheduledBackup();
 setInterval(runScheduledBackup, 24 * 60 * 60 * 1000);
+
+// --- Price lists ---
+// Goods have to be refreshed every day by 08:00 (NN 101/2026, point II). Checked every ten
+// minutes rather than at a set hour, so a restart at any time of day cannot skip a day. The
+// host stops the app when nobody visits, so a cron job should also fetch /cjenik each morning.
+const { publishIfChanged } = require('./cjenik');
+function publishPriceLists() {
+  for (const list of ['usluge', 'proizvodi']) {
+    try { publishIfChanged(list); } catch (err) { console.error(`Cjenik: publishing ${list} failed:`, err); }
+  }
+}
+publishPriceLists();
+setInterval(publishPriceLists, 10 * 60 * 1000);
+
+// --- Adventure Friends bookings are kept for 12 months, as the privacy page says ---
+const { purgeOldBookings } = require('./friendsDb');
+function runRetention() {
+  try {
+    const removed = purgeOldBookings();
+    if (removed) console.log(`Adventure Friends: removed ${removed} booking(s) older than 12 months.`);
+  } catch (err) { console.error('Adventure Friends retention error:', err); }
+}
+runRetention();
+setInterval(runRetention, 24 * 60 * 60 * 1000);
 
 // --- 404 for unknown API routes ---
 app.all('/api/{*splat}', (req, res) => {
