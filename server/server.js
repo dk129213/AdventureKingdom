@@ -185,6 +185,10 @@ app.use('/api/reservations', reservationRoutes);
 // AK Arcade: high scores and tournament day. The join form carries personal data, so it
 // gets the same CSRF check as a reservation.
 app.post('/api/arcade/join', csrfProtection);
+
+// Adventure Friends: the booking form carries personal data too.
+app.post('/api/friends/book', csrfProtection);
+app.use('/api/friends', require('./routes/friends'));
 app.use('/api/arcade', require('./routes/arcade'));
 
 // --- Page routes (serve HTML for dashboard pages) ---
@@ -192,6 +196,8 @@ app.get('/staff', (req, res) => sendPage(res, 'staff.html'));
 app.get('/admin', (req, res) => sendPage(res, 'admin.html'));
 // Cjenik: the machine-readable price list and its human-readable page (NN 101/2026).
 app.use('/cjenik', require('./routes/cjenik'));
+
+app.get('/adventure-friends', (req, res) => sendPage(res, 'adventure-friends.html'));
 
 app.get('/privacy', (req, res) => sendPage(res, 'privacy.html'));
 app.get('/terms', (req, res) => sendPage(res, 'terms.html'));

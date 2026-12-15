@@ -52,9 +52,42 @@
             <button class="dash-tab" data-tab="events">&#x1F3AA; Events</button>
             <button class="dash-tab" data-tab="gallery">&#x1F4F8; Gallery</button>
             <button class="dash-tab" data-tab="arcade">&#x1F579;&#xFE0F; Arcade</button>
+            <button class="dash-tab" data-tab="friends">&#x1F9F8; Adventure Friends</button>
         </div>
 
         <div class="dash-content">
+
+            <!-- ADVENTURE FRIENDS TAB -->
+            <div class="tab-panel" id="tab-friends">
+                <div class="section-card">
+                    <h3>&#x1F9F8; Adventure Friends</h3>
+                    <p id="frAdminCounts" style="margin:0 0 16px;color:#555;"></p>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px;">
+                        <div style="display:flex;flex-direction:column;gap:4px;">
+                            <label for="frAdminDate" style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#777;">Day view</label>
+                            <input type="date" id="frAdminDate" style="padding:10px;border:2px solid #E5E7EB;border-radius:8px;">
+                        </div>
+                        <button class="filter-btn" id="frAdminToday">Today</button>
+                        <button class="filter-btn" id="frAdminRefresh" style="background:#6B7280;">Refresh</button>
+                    </div>
+
+                    <h4 style="margin:18px 0 8px;">Appointments that day</h4>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table">
+                            <thead><tr><th>Time</th><th>Friend</th><th>Child</th><th>Parent</th><th>Contact</th><th>Status</th><th></th></tr></thead>
+                            <tbody id="frAdminDayBody"></tbody>
+                        </table>
+                    </div>
+
+                    <h4 style="margin:26px 0 8px;">All upcoming</h4>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table">
+                            <thead><tr><th>Date</th><th>Time</th><th>Friend</th><th>Child</th><th>Parent</th><th>Contact</th><th>Status</th><th></th></tr></thead>
+                            <tbody id="frAdminListBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
 
             <!-- ARCADE TAB -->
             <div class="tab-panel" id="tab-arcade">
@@ -373,5 +406,6 @@
     <script src="js/auth.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/adminArcade.js"></script>
+    <script src="js/adminFriends.js"></script>
 </body>
 </html>

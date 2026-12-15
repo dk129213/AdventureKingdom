@@ -163,6 +163,24 @@ img { max-width: 100%; display: block; }
     text-shadow: 0 0 8px rgba(45, 226, 230, 0.45);
 }
 
+/* --- Adventure Friends link in the main nav ---
+   The workshop's own honey, so the three worlds are told apart at a glance: gold for the
+   castle, neon cyan for the arcade, warm honey for the friends. */
+.nav-links a.nav-friends {
+    background: linear-gradient(135deg, #F6E3C4, #EBCF9F);
+    border: 1px solid rgba(201, 130, 31, 0.55);
+    color: #7A5518;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.nav-links a.nav-friends:hover {
+    background: linear-gradient(135deg, #FFF0D8, #F2DDB2);
+    border-color: rgba(201, 130, 31, 0.9);
+    color: #5E3F0F;
+    box-shadow: 0 0 14px rgba(232, 163, 61, 0.4);
+}
+
 .nav-links a.nav-arcade:hover {
     background: linear-gradient(135deg, #3a1566, #1b0d31);
     border-color: rgba(255, 62, 165, 0.75);
