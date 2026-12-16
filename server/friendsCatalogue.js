@@ -114,26 +114,37 @@ const OUTFIT_TIERS = [
 ];
 
 // --- Appointments ---
-// 15:00 to 20:00 in quarter hours. The last appointment starts at 19:45, so there are 20
-// of them, not 21: five hours divided by fifteen minutes.
+// Quarter hours, on the owner's hours. The last appointment ends at closing time, so it starts
+// fifteen minutes before: 17:45 on weekdays, 19:15 at the weekend. The hours are also written
+// out on the booking page (public/adventure-friends.html); change both together.
 const SLOT_MINUTES = 15;
-const FIRST_SLOT = '15:00';
-const LAST_SLOT = '19:45';
+const HOURS = {
+  weekday: { open: '15:00', close: '18:00' },
+  weekend: { open: '09:00', close: '19:30' },
+};
 // One child builds at a time, as the owner asked.
 const SLOT_CAPACITY = 1;
 
-/** Every bookable start time, as "HH:MM", in order. */
-function allSlots() {
+/** Every start time between opening and closing, as "HH:MM", in order. */
+function slotsBetween({ open, close }) {
   const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
   const pad = (n) => String(n).padStart(2, '0');
   const out = [];
-  for (let m = toMin(FIRST_SLOT); m <= toMin(LAST_SLOT); m += SLOT_MINUTES) {
+  for (let m = toMin(open); m + SLOT_MINUTES <= toMin(close); m += SLOT_MINUTES) {
     out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
   }
   return out;
 }
 
-const SLOTS = allSlots();
+const WEEKDAY_SLOTS = slotsBetween(HOURS.weekday);
+const WEEKEND_SLOTS = slotsBetween(HOURS.weekend);
+
+/** The start times on offer on a "YYYY-MM-DD" day. */
+function slotsFor(date) {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return day === 0 || day === 6 ? WEEKEND_SLOTS : WEEKDAY_SLOTS;
+}
+
 const friendsById = Object.fromEntries(FRIENDS.map((f) => [f.id, f]));
 
 /** Every clothing item on its own, carrying its tier's price. */
@@ -141,5 +152,5 @@ const OUTFIT_ITEMS = OUTFIT_TIERS.flatMap((t) => t.items.map((i) => ({ ...i, pri
 
 module.exports = {
   FRIEND_PRICE, FRIEND_ANCHOR, ANCHOR_DATE, EXPERIENCE, FRIENDS, OUTFIT_TIERS, OUTFIT_ITEMS,
-  SLOT_MINUTES, FIRST_SLOT, LAST_SLOT, SLOT_CAPACITY, SLOTS, allSlots, friendsById,
+  SLOT_MINUTES, HOURS, SLOT_CAPACITY, WEEKDAY_SLOTS, WEEKEND_SLOTS, slotsFor, friendsById,
 };

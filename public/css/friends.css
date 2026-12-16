@@ -206,10 +206,11 @@
 .fr-span-6 { grid-column: span 6; }
 .fr-note { color: var(--fr-soft); font-size: 0.98rem; line-height: 1.45; margin: 16px 0 0; text-wrap: pretty; }
 
-/* --- times: one column per hour --- */
+/* --- times: two hours a row, or one hour a row on narrower screens --- */
 .fr-when { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; align-items: start; }
 
-.fr-slots { display: grid; grid-template-rows: repeat(4, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.fr-slots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1100px) { .fr-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .fr-slot {
     appearance: none;
@@ -374,8 +375,7 @@
     .fr-friend-price { font-size: 0.95rem; }
     .fr-seal { width: 50px; right: -6px; }
 
-    /* four quarter-hours across, one row per hour */
-    .fr-slots { grid-template-rows: none; grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .fr-slots { gap: 8px; }
     .fr-slot { font-size: 1rem; min-height: 46px; border-radius: 12px; }
 
     .fr-fields { gap: 16px; }

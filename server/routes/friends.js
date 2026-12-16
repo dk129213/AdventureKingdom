@@ -13,7 +13,7 @@ const path = require('path');
 const rateLimit = require('express-rate-limit');
 const { requireAuth, requireRole, requireStaff } = require('../middleware/auth');
 const {
-  FRIENDS, OUTFIT_TIERS, OUTFIT_ITEMS, EXPERIENCE, FRIEND_PRICE, FRIEND_ANCHOR, ANCHOR_DATE, SLOTS, SLOT_MINUTES, friendsById,
+  FRIENDS, OUTFIT_TIERS, OUTFIT_ITEMS, EXPERIENCE, FRIEND_PRICE, FRIEND_ANCHOR, ANCHOR_DATE, WEEKDAY_SLOTS, slotsFor, SLOT_MINUTES, friendsById,
 } = require('../friendsCatalogue');
 const { stmts, availability, book, withFriend, setStatus, productDetails, saveProducts } = require('../friendsDb');
 const { publishIfChanged } = require('../cjenik');
@@ -104,7 +104,7 @@ router.get('/catalogue', (req, res) => {
     anchor: FRIEND_ANCHOR,
     anchorDate: ANCHOR_DATE,
     slotMinutes: SLOT_MINUTES,
-    slots: SLOTS,
+    slots: WEEKDAY_SLOTS, // greyed-out placeholders until a day is chosen
     experience: EXPERIENCE,
     friends: FRIENDS.map((f) => ({ id: f.id, nameHr: f.nameHr, nameEn: f.nameEn, photo: stampedPhoto(f.photo) })),
     outfits: OUTFIT_TIERS.map((t) => ({
@@ -136,8 +136,8 @@ router.post('/book', bookLimiter, (req, res) => {
 
     const dateIssue = dateProblem(String(date || ''));
     if (dateIssue) errors.push(dateIssue);
-    if (!SLOTS.includes(String(slot || ''))) errors.push('Please choose a valid appointment time.');
-    else if (!dateIssue && slotHasPassed(date, slot)) errors.push('Taj je termin već prošao. / That time has already passed.');
+    else if (!slotsFor(date).includes(String(slot || ''))) errors.push('Odaberite termin koji nudimo taj dan. / Please choose a time we offer on that day.');
+    else if (slotHasPassed(date, slot)) errors.push('Taj je termin već prošao. / That time has already passed.');
 
     const name = clean(parent_name, 100);
     const phone = cleanPhone(parent_phone);
@@ -220,7 +220,9 @@ router.get('/admin/day', staff, (req, res) => {
       .filter((b) => b.status === 'pending' || b.status === 'confirmed')
       .map((b) => [b.slot, withFriend(b)])
   );
-  res.json({ success: true, date, slots: SLOTS.map((slot) => ({ slot, booking: booked[slot] || null })) });
+  // A booking made before the hours changed still has to show, so its time is added to the day.
+  const slots = [...new Set([...slotsFor(date), ...Object.keys(booked)])].sort();
+  res.json({ success: true, date, slots: slots.map((slot) => ({ slot, booking: booked[slot] || null })) });
 });
 
 router.post('/admin/:id/status', staff, (req, res) => {

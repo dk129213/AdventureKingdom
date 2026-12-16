@@ -9,7 +9,7 @@
 // 16:30 at the same instant cannot both succeed.
 
 const { db } = require('./database');
-const { SLOTS, SLOT_CAPACITY, FRIEND_PRICE, OUTFIT_ITEMS, friendsById } = require('./friendsCatalogue');
+const { slotsFor, SLOT_CAPACITY, FRIEND_PRICE, OUTFIT_ITEMS, friendsById } = require('./friendsCatalogue');
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS friend_bookings (
@@ -126,7 +126,7 @@ function availability(date) {
   for (const row of stmts.takenOn.all(date)) {
     used.set(row.slot, (used.get(row.slot) || 0) + 1);
   }
-  return SLOTS.map((slot) => {
+  return slotsFor(date).map((slot) => {
     const count = used.get(slot) || 0;
     return { slot, available: count < SLOT_CAPACITY, taken: count >= SLOT_CAPACITY };
   });
