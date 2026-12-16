@@ -3,6 +3,7 @@ const { db, stmts, calculateTotal } = require('../database');
 const { requireAuth, requireStaff, requireRole } = require('../middleware/auth');
 const { reservationLimiter } = require('../middleware/rateLimiter');
 const { notifyOwner, notifyCustomer, notifyStatusChange } = require('../email');
+const { isClosed } = require('../openingDays');
 
 const router = express.Router();
 
@@ -125,6 +126,9 @@ router.post('/', reservationLimiter, (req, res) => {
         sixMonths.setMonth(sixMonths.getMonth() + 6);
         if (requestedDate > sixMonths) {
           errors.push('Cannot book more than 6 months in advance.');
+        }
+        if (isClosed(party_date)) {
+          errors.push('Taj dan smo zatvoreni. Odaberite drugi datum. / We are closed on that day. Please choose another date.');
         }
       }
     }

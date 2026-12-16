@@ -53,6 +53,7 @@
             <button class="dash-tab" data-tab="gallery">&#x1F4F8; Gallery</button>
             <button class="dash-tab" data-tab="arcade">&#x1F579;&#xFE0F; Arcade</button>
             <button class="dash-tab" data-tab="friends">&#x1F9F8; Adventure Friends <span class="fr-tab-count" id="frTabCount" hidden></span></button>
+            <button class="dash-tab" data-tab="opening">&#x1F4C5; Opening days</button>
         </div>
 
         <div class="dash-content">
@@ -120,6 +121,33 @@
                         <span id="frStockMsg" role="status"></span>
                     </p>
                 </div>
+            </div>
+
+            <!-- OPENING DAYS TAB: when Adventure Friends opens, and which days the venue is closed -->
+            <div class="tab-panel" id="tab-opening">
+                <section class="od-card">
+                    <h3>Adventure Friends opening day</h3>
+                    <p class="fr-admin-help">Choose the first day you are open. Until then the website says when you open, and nobody can book an earlier day.</p>
+                    <div class="od-opens">
+                        <input type="date" id="odOpensOn" aria-label="Adventure Friends opening day">
+                        <button class="action-btn confirm" id="odOpensSave">Save opening day</button>
+                        <span id="odOpensMsg" role="status"></span>
+                    </div>
+                    <p class="od-note" id="odOpensNote"></p>
+                </section>
+
+                <section class="od-card">
+                    <h3>Closed days</h3>
+                    <p class="fr-admin-help">Click a day to close it, and click it again to open it. On a closed day families cannot book Adventure Friends or a birthday. Bookings that already exist stay as they are.</p>
+                    <div class="od-head">
+                        <button type="button" class="filter-btn" id="odPrev" aria-label="Previous month">&#x2039;</button>
+                        <strong id="odMonth" aria-live="polite"></strong>
+                        <button type="button" class="filter-btn" id="odNext" aria-label="Next month">&#x203A;</button>
+                    </div>
+                    <div class="od-week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+                    <div class="od-grid" id="odGrid"></div>
+                    <p class="od-note" id="odMsg" role="status"></p>
+                </section>
             </div>
 
             <!-- ARCADE TAB -->
@@ -460,5 +488,6 @@
     <script src="js/admin.js"></script>
     <script src="js/adminArcade.js"></script>
     <script src="js/adminFriends.js"></script>
+    <script src="js/adminOpeningDays.js"></script>
 </body>
 </html>

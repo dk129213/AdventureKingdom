@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fetch('/api/friends/catalogue')
       .then((r) => r.json())
       .then((c) => {
+        OpeningNotice.show(document.getElementById('friendsPromoOpening'), c.opensOn);
         row.innerHTML = c.friends.map((f) => `
           <li><a href="/adventure-friends?friend=${encodeURIComponent(f.id)}">
             <span class="friends-promo-window"><img src="images/friends/${esc(f.photo)}" alt="" loading="lazy" width="600" height="600"></span>

@@ -192,6 +192,8 @@ app.post('/api/arcade/join', csrfProtection);
 // Adventure Friends: the booking form carries personal data too.
 app.post('/api/friends/book', csrfProtection);
 app.use('/api/friends', require('./routes/friends'));
+// Opening day and closed days, set in the admin.
+app.use('/api/opening-days', require('./routes/openingDays'));
 app.use('/api/arcade', require('./routes/arcade'));
 
 // --- Page routes (serve HTML for dashboard pages) ---

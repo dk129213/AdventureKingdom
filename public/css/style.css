@@ -2300,6 +2300,8 @@ img { max-width: 100%; display: block; }
 .friends-promo-logo img { width: 100%; max-width: 400px; height: auto; margin: 0 auto; }
 .friends-promo-copy h2 { font-family: var(--font-heading); font-weight: 700; font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.06; margin-bottom: 16px; text-wrap: balance; }
 .friends-promo-copy p { font-size: 1.15rem; line-height: 1.5; max-width: 34em; margin-bottom: 26px; text-wrap: pretty; }
+.friends-promo-copy .friends-promo-opening { font-weight: 700; }
+.friends-promo-opening[hidden] { display: none; }
 .friends-promo-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
 
 .friends-promo-btn {

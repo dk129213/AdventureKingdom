@@ -117,8 +117,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!$('frDay').value) return;
     try {
       const data = await api(`/api/friends/admin/day?date=${encodeURIComponent($('frDay').value)}`);
+      const free = { closed: 'Closed', not_open_yet: 'Not open yet' }[data.shut] || 'Free';
       body.innerHTML = data.slots.map(({ slot, booking: b }) => {
-        if (!b) return `<tr class="fr-admin-free"><td>${esc(slot)}</td><td colspan="5">Free</td></tr>`;
+        if (!b) return `<tr class="fr-admin-free"><td>${esc(slot)}</td><td colspan="5">${free}</td></tr>`;
         bookings.set(b.id, b);
         return `<tr>
           <td><strong>${esc(slot)}</strong></td>

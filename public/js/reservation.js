@@ -70,6 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Fetch availability when date changes ---
   let currentAvailability = null;
+  let dayClosed = false;
 
   if (dateInput) {
     dateInput.addEventListener('change', async () => {
@@ -89,6 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         currentAvailability = data.availability;
+        dayClosed = data.closed === true;
         updateSlotDisplay(currentAvailability);
       } catch (err) {
         showAvailabilityError('Could not check availability.');
@@ -111,7 +113,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const lang = document.documentElement.getAttribute('data-lang') || 'hr';
-    if (available === 0) {
+    if (dayClosed) {
+      statusDiv.innerHTML = `<p style="color:var(--red);font-weight:600;">${lang === 'hr' ? 'Taj dan smo zatvoreni. Odaberite drugi datum.' : 'We are closed on that day. Please choose another date.'}</p>`;
+    } else if (available === 0) {
       statusDiv.innerHTML = `<p style="color:var(--red);font-weight:600;">${lang === 'hr' ? 'Nema dostupnih termina za ovaj datum.' : 'No available slots for this date.'}</p>`;
     } else {
       statusDiv.innerHTML = `<p style="color:#2E7D32;font-weight:600;">${lang === 'hr' ? `${available} od ${total} termina dostupno` : `${available} of ${total} slots available`}</p>`;

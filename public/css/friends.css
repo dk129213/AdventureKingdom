@@ -85,6 +85,8 @@
 .fr-hero-logo { width: 100%; max-width: 470px; height: auto; justify-self: center; }
 .fr-title { font-size: clamp(2.3rem, 5vw, 4rem); font-weight: 700; line-height: 1.02 !important; margin: 0 0 18px; }
 .fr-lede { font-size: 1.2rem; line-height: 1.5; max-width: 34em; margin: 0 0 28px; text-wrap: pretty; }
+.fr-opening { font-size: 1.15rem; font-weight: 700; line-height: 1.4; margin: 0 0 24px; }
+.fr-opening[hidden] { display: none; }
 .fr-hero-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; }
 .fr-price { line-height: 1.25; margin: 0; }
 .fr-price strong { font-family: var(--font-heading); font-size: 1.9rem; font-weight: 700; margin-right: 4px; white-space: nowrap; }

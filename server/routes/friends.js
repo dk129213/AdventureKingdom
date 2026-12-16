@@ -18,6 +18,7 @@ const {
 const { stmts, availability, book, withFriend, setStatus, productDetails, saveProducts } = require('../friendsDb');
 const { publishIfChanged } = require('../cjenik');
 const { zagrebNow } = require('../zagrebTime');
+const { opensOn, friendsShut } = require('../openingDays');
 const { notifyFriendOwner, notifyFriendCustomer, notifyFriendStatus } = require('../friendsEmail');
 
 const router = express.Router();
@@ -95,6 +96,25 @@ function slotHasPassed(date, slot) {
   return `${date} ${slot}` <= `${now.date} ${now.time}`;
 }
 
+/** A day's times, with everything that cannot be booked any more marked as gone. */
+function freeTimes(date) {
+  const shut = friendsShut(date);
+  if (shut) return { shut, slots: [] };
+  return { shut: null, slots: availability(date).map((s) => (slotHasPassed(date, s.slot) ? { ...s, available: false } : s)) };
+}
+
+/** The first day with a free time, or today when the whole six months are full or closed. */
+function firstFreeDay() {
+  const { date: today } = zagrebNow();
+  const day = new Date(`${today > opensOn() ? today : opensOn()}T00:00:00Z`);
+  for (let i = 0; i < 190; i++, day.setUTCDate(day.getUTCDate() + 1)) {
+    const date = day.toISOString().slice(0, 10);
+    if (dateProblem(date)) break;
+    if (freeTimes(date).slots.some((s) => s.available)) return date;
+  }
+  return today;
+}
+
 // --- PUBLIC: what we offer ---
 router.get('/catalogue', (req, res) => {
   const details = productDetails();
@@ -104,6 +124,7 @@ router.get('/catalogue', (req, res) => {
     anchor: FRIEND_ANCHOR,
     anchorDate: ANCHOR_DATE,
     slotMinutes: SLOT_MINUTES,
+    opensOn: opensOn() > zagrebNow().date ? opensOn() : null, // null once we are open
     slots: WEEKDAY_SLOTS, // greyed-out placeholders until a day is chosen
     experience: EXPERIENCE,
     friends: FRIENDS.map((f) => ({ id: f.id, nameHr: f.nameHr, nameEn: f.nameEn, photo: stampedPhoto(f.photo) })),
@@ -114,15 +135,15 @@ router.get('/catalogue', (req, res) => {
   });
 });
 
-// --- PUBLIC: which quarter hours are left on a day ---
+// --- PUBLIC: which quarter hours are left on a day (date=first: on the first day with one free) ---
 router.get('/availability', (req, res) => {
-  const date = String(req.query.date || '');
+  const date = req.query.date === 'first' ? firstFreeDay() : String(req.query.date || '');
   const problem = dateProblem(date);
   if (problem) return res.status(400).json({ error: problem });
   res.json({
     success: true,
     date,
-    slots: availability(date).map((s) => (slotHasPassed(date, s.slot) ? { ...s, available: false } : s)),
+    ...freeTimes(date),
   });
 });
 
@@ -136,6 +157,8 @@ router.post('/book', bookLimiter, (req, res) => {
 
     const dateIssue = dateProblem(String(date || ''));
     if (dateIssue) errors.push(dateIssue);
+    else if (friendsShut(date) === 'not_open_yet') errors.push('Taj dan još nismo otvoreni. Odaberite kasniji datum. / We are not open yet on that day. Please choose a later date.');
+    else if (friendsShut(date)) errors.push('Taj dan smo zatvoreni. Odaberite drugi datum. / We are closed on that day. Please choose another date.');
     else if (!slotsFor(date).includes(String(slot || ''))) errors.push('Odaberite termin koji nudimo taj dan. / Please choose a time we offer on that day.');
     else if (slotHasPassed(date, slot)) errors.push('Taj je termin već prošao. / That time has already passed.');
 
@@ -222,7 +245,7 @@ router.get('/admin/day', staff, (req, res) => {
   );
   // A booking made before the hours changed still has to show, so its time is added to the day.
   const slots = [...new Set([...slotsFor(date), ...Object.keys(booked)])].sort();
-  res.json({ success: true, date, slots: slots.map((slot) => ({ slot, booking: booked[slot] || null })) });
+  res.json({ success: true, date, shut: friendsShut(date), slots: slots.map((slot) => ({ slot, booking: booked[slot] || null })) });
 });
 
 router.post('/admin/:id/status', staff, (req, res) => {

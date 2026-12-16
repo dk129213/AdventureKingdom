@@ -1196,3 +1196,32 @@
     .fr-admin-table td[colspan]::before { content: none; }
     .fr-admin-table .action-btn { min-height: 40px; }
 }
+
+/* ========== Admin: opening days ========== */
+.od-card { background: #fff; border-radius: var(--radius-md); box-shadow: 0 1px 3px rgba(0,0,0,0.08); padding: 22px 24px; margin-bottom: 20px; max-width: 820px; }
+.od-card h3 { margin: 0 0 8px; color: var(--blue-dark); }
+.od-opens { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.od-opens input { padding: 10px 12px; border: 2px solid #E5E7EB; border-radius: 8px; font-family: var(--font-body); font-size: 1rem; }
+.od-opens .action-btn { padding: 12px 20px; }
+.od-note { margin: 12px 0 0; min-height: 1.5em; font-weight: 600; color: #065F46; }
+.od-head { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 12px; }
+.od-head strong { font-size: 1.15rem; }
+.od-head .filter-btn { width: 48px; height: 44px; border: 2px solid #E5E7EB; border-radius: 8px; background: #fff; color: var(--blue-dark); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.od-head .filter-btn:disabled { opacity: 0.35; cursor: default; }
+.od-week, .od-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.od-week { margin-bottom: 6px; text-align: center; font-size: 0.85rem; font-weight: 600; color: #6B7280; }
+.od-day { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 76px; padding: 8px; border: 2px solid #E5E7EB; border-radius: 8px; background: #fff; color: #1F2937; font-family: var(--font-body); text-align: left; cursor: pointer; }
+.od-day:hover:not(:disabled) { border-color: var(--blue-dark); }
+.od-day:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.od-day:disabled { background: #F9FAFB; color: #9CA3AF; cursor: default; }
+.od-num { font-size: 1.05rem; font-weight: 700; }
+.od-tag, .od-booked { max-width: 100%; font-size: 0.78rem; line-height: 1.25; font-weight: 600; }
+.od-day.is-opening { border-color: #047857; background: #ECFDF5; }
+.od-day.is-closed { border-color: #B91C1C; background: #B91C1C; color: #fff; }
+
+@media (max-width: 768px) {
+    .od-card { padding: 18px 12px; }
+    .od-week, .od-grid { gap: 4px; }
+    .od-day { min-height: 64px; padding: 5px 2px; align-items: center; text-align: center; }
+    .od-tag, .od-booked { font-size: 0.66rem; }
+}

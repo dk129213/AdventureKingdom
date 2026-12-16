@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     certChild: document.getElementById('frCertChild'),
     certWhen: document.getElementById('frCertWhen'),
     slotsEmpty: document.getElementById('frSlotsEmpty'),
+    opening: document.getElementById('frOpening'),
     childName: document.getElementById('frChildName'),
     heart: document.getElementById('frHeart'),
     heartPhoto: document.getElementById('frHeartPhoto'),
@@ -188,8 +189,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ---------- availability ----------
-  async function loadAvailability() {
-    const date = els.date.value;
+  async function loadAvailability(wanted = els.date.value) {
+    const date = wanted;
+    const before = els.date.value;
     chosenSlot = null;
     renderTicket();
     els.slotsEmpty.hidden = true;
@@ -198,10 +200,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(`/api/friends/availability?date=${encodeURIComponent(date)}`);
       const data = await res.json();
       if (!res.ok || !data.success) { placeholderSlots(); return; }
-      if (date !== els.date.value) return; // the date was changed again while this was loading
+      if (before !== els.date.value) return; // the date was changed again while this was loading
+      els.date.value = data.date;
       renderSlots(data.slots);
+      const [hr, en] = EMPTY_DAY[data.shut || 'full'];
+      els.slotsEmpty.innerHTML = `<span data-hr>${hr}</span><span data-en>${en}</span>`;
       els.slotsEmpty.hidden = data.slots.some((s) => s.available);
-      return data.slots;
     } catch {
       placeholderSlots();
     }
@@ -293,25 +297,25 @@ document.addEventListener('DOMContentLoaded', () => {
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  function setDefaultDate() {
+  const EMPTY_DAY = {
+    closed: ['Taj dan smo zatvoreni. Odaberite drugi datum.', 'We are closed on that day. Choose another date.'],
+    not_open_yet: ['Taj dan još nismo otvoreni. Odaberite kasniji datum.', 'We are not open yet on that day. Choose a later date.'],
+    full: ['Za taj dan nema slobodnih termina. Odaberite drugi datum.', 'No free times left on this day. Choose another date.'],
+  };
+
+  function setDateLimits() {
     const today = new Date();
     const limit = new Date(today);
     limit.setMonth(limit.getMonth() + 6);
-    els.date.min = isoDate(today);
+    els.date.min = catalogue.opensOn || isoDate(today);
     els.date.max = isoDate(limit);
-    els.date.value = isoDate(today);
   }
 
-  /** Start on today, or on tomorrow once today's last appointment has gone. */
+  /** Start on the first day that still has a free time, past closed days and the opening day. */
   async function openFirstFreeDay() {
-    setDefaultDate();
-    const slots = await loadAvailability();
-    if (slots && !slots.some((x) => x.available)) {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      els.date.value = isoDate(tomorrow);
-      await loadAvailability();
-    }
+    setDateLimits();
+    els.date.value = '';
+    await loadAvailability('first');
   }
 
   // ---------- start ----------
@@ -321,6 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
       catalogue = await res.json();
       if (!catalogue || !catalogue.success) throw new Error('catalogue unavailable');
       renderIncludes();
+      OpeningNotice.show(els.opening, catalogue.opensOn);
       renderFriends();
       renderOutfits();
       renderTicket();
@@ -330,5 +335,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   })();
 
-  els.date.addEventListener('change', loadAvailability);
+  els.date.addEventListener('change', () => loadAvailability());
 });

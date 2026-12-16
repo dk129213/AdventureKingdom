@@ -1,5 +1,6 @@
 const express = require('express');
 const { stmts } = require('../database');
+const { isClosed } = require('../openingDays');
 
 const router = express.Router();
 
@@ -29,6 +30,7 @@ router.get('/', (req, res) => {
     return res.status(400).json({ error: 'Cannot book more than 6 months in advance.' });
   }
 
+  const closed = isClosed(date);
   const booked = stmts.getBookedSlots.all(date);
 
   // Build availability matrix
@@ -36,7 +38,7 @@ router.get('/', (req, res) => {
   for (const slot of TIME_SLOTS) {
     availability[slot] = {};
     for (const theme of THEMES) {
-      availability[slot][theme] = true; // available by default
+      availability[slot][theme] = !closed; // available by default, unless the owner closed the day
     }
   }
 
@@ -54,7 +56,7 @@ router.get('/', (req, res) => {
     }
   }
 
-  res.json({ date, availability });
+  res.json({ date, closed, availability });
 });
 
 module.exports = router;
