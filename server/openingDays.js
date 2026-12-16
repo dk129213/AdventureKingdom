@@ -1,6 +1,7 @@
 // --- Opening days ---
 //
-// Two things the owner decides in the admin, under "Opening days":
+// What the owner decides in the admin, under "Opening days":
+//   - whether Adventure Friends is on the website at all (off until it is turned on)
 //   - the day Adventure Friends opens: no appointment can be booked for an earlier day
 //   - the days the whole venue is closed: neither Adventure Friends nor birthdays can be booked
 //
@@ -25,6 +26,7 @@ db.exec(`
 // Used until the owner picks a day in the admin.
 const DEFAULT_OPENS_ON = '2026-12-18';
 const OPENS_ON_KEY = 'friends_opens_on';
+const VISIBLE_KEY = 'friends_visible';
 
 const stmts = {
   setting: db.prepare('SELECT value FROM site_settings WHERE key = ?'),
@@ -56,6 +58,15 @@ function isDate(value) {
 const opensOn = () => (stmts.setting.get(OPENS_ON_KEY) || { value: DEFAULT_OPENS_ON }).value;
 const setOpensOn = (date) => stmts.saveSetting.run(OPENS_ON_KEY, date);
 
+// While this is off there is no page, no booking, no links and no prices, anywhere public.
+const friendsVisible = () => (stmts.setting.get(VISIBLE_KEY) || {}).value === 'yes';
+const setFriendsVisible = (on) => stmts.saveSetting.run(VISIBLE_KEY, on ? 'yes' : 'no');
+
+/** A page or sitemap without the parts between friends:start and friends:end, while it is off. */
+function withoutHiddenParts(text) {
+  return friendsVisible() ? text : text.replace(/[ \t]*<!-- friends:start -->[\s\S]*?<!-- friends:end -->\r?\n?/g, '');
+}
+
 const isClosed = (date) => Boolean(stmts.isClosed.get(date));
 const setClosed = (date, closed) => (closed ? stmts.close : stmts.open).run(date);
 
@@ -74,7 +85,7 @@ function overview() {
   });
   add(stmts.friendsBooked.all(today), 'friends');
   add(stmts.birthdaysBooked.all(today), 'birthdays');
-  return { today, opensOn: opensOn(), closed: stmts.closedFrom.all(today).map((r) => r.date), booked };
+  return { today, visible: friendsVisible(), opensOn: opensOn(), closed: stmts.closedFrom.all(today).map((r) => r.date), booked };
 }
 
-module.exports = { isDate, opensOn, setOpensOn, isClosed, setClosed, friendsShut, overview };
+module.exports = { friendsVisible, setFriendsVisible, withoutHiddenParts, isDate, opensOn, setOpensOn, isClosed, setClosed, friendsShut, overview };

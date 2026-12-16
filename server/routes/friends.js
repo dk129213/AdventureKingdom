@@ -18,7 +18,7 @@ const {
 const { stmts, availability, book, withFriend, setStatus, productDetails, saveProducts } = require('../friendsDb');
 const { publishIfChanged } = require('../cjenik');
 const { zagrebNow } = require('../zagrebTime');
-const { opensOn, friendsShut } = require('../openingDays');
+const { friendsVisible, opensOn, friendsShut } = require('../openingDays');
 const { notifyFriendOwner, notifyFriendCustomer, notifyFriendStatus } = require('../friendsEmail');
 
 const router = express.Router();
@@ -114,6 +114,12 @@ function firstFreeDay() {
   }
   return today;
 }
+
+// --- PUBLIC, but only while the owner has Adventure Friends on the website ---
+router.use(['/catalogue', '/availability', '/book'], (req, res, next) => {
+  if (friendsVisible()) return next();
+  res.status(404).json({ error: 'Adventure Friends trenutno nije u ponudi. / Adventure Friends is not available at the moment.' });
+});
 
 // --- PUBLIC: what we offer ---
 router.get('/catalogue', (req, res) => {
@@ -309,8 +315,9 @@ router.put('/admin/products', admin, (req, res) => {
       cleaned.push({ id: item.id, sifra: text(r.sifra, 40), marka: text(r.marka, 60), barkod, available: r.available !== false });
     }
     saveProducts(cleaned);
-    const version = publishIfChanged('proizvodi');
-    res.json({ success: true, file: version.file });
+    // Nothing is published while Adventure Friends is off; the details are saved all the same.
+    const version = friendsVisible() ? publishIfChanged('proizvodi') : null;
+    res.json({ success: true, file: version && version.file });
   } catch (err) {
     console.error('Adventure Friends products error:', err);
     res.status(500).json({ error: 'Internal server error.' });

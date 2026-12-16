@@ -18,12 +18,14 @@
     <priority>0.9</priority>
   </url>
 
+  <!-- friends:start -->
   <url>
     <loc>https://adventurekingdom.hr/adventure-friends</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
+  <!-- friends:end -->
 
   <url>
     <loc>https://adventurekingdom.hr/cjenik</loc>

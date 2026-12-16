@@ -1,7 +1,7 @@
 /* =============================================
    Admin — Opening days
    =============================================
-   The day Adventure Friends opens, and the days the whole venue is closed. A click on a day
+   Whether Adventure Friends is on the website, the day it opens, and the days the whole venue is closed. A click on a day
    is saved at once; every answer from the server brings the full picture back.
    ============================================= */
 
@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const MONTHS_AHEAD = 12;
 
-  let state = null; // { today, opensOn, closed: [dates], booked: { date: { friends, birthdays } } }
+  let state = null; // { today, visible, opensOn, closed: [dates], booked: { date: { friends, birthdays } } }
   let shown = null; // first day of the month on screen, as a Date
   let busy = false;
 
@@ -70,9 +70,18 @@ document.addEventListener('DOMContentLoaded', () => {
     grid.innerHTML = html;
   }
 
+  function fillVisible() {
+    const { visible } = state;
+    $('odVisible').textContent = visible ? 'It is ON. Families can see it and book.' : 'It is OFF. Families cannot see it.';
+    const button = $('odVisibleSwitch');
+    button.hidden = false;
+    button.textContent = visible ? 'Turn off' : 'Turn on';
+    button.className = `action-btn ${visible ? 'reject' : 'confirm'}`;
+  }
+
   function fillOpening() {
     $('odOpensOn').value = state.opensOn;
-    $('odOpensNote').textContent = state.opensOn > state.today
+    $('odOpensNote').textContent = !state.visible ? '' : state.opensOn > state.today
       ? `Families can book now, for ${nice(state.opensOn)} or later.`
       : `Open since ${nice(state.opensOn)}`;
   }
@@ -80,14 +89,35 @@ document.addEventListener('DOMContentLoaded', () => {
   async function load() {
     $('odMsg').textContent = '';
     $('odOpensMsg').textContent = '';
+    $('odVisibleMsg').textContent = '';
     try {
       await api('/');
+      fillVisible();
       fillOpening();
       render();
     } catch (err) {
       $('odMsg').textContent = err.message;
     }
   }
+
+  // ---------- on or off ----------
+  $('odVisibleSwitch').addEventListener('click', async () => {
+    const visible = !state.visible;
+    if (!confirm(visible
+      ? 'Put Adventure Friends on the website?\n\nThe page, the bookings and the prices become public straight away.'
+      : 'Take Adventure Friends off the website?\n\nFamilies can no longer see it or book. Bookings you already have stay in the admin, and nobody is e-mailed.')) return;
+    $('odVisibleSwitch').disabled = true;
+    try {
+      await api('/visible', { method: 'PUT', body: JSON.stringify({ visible }) });
+      fillVisible();
+      fillOpening();
+      $('odVisibleMsg').textContent = 'Saved.';
+    } catch (err) {
+      $('odVisibleMsg').textContent = err.message;
+    } finally {
+      $('odVisibleSwitch').disabled = false;
+    }
+  });
 
   // ---------- the opening day ----------
   $('odOpensSave').addEventListener('click', async () => {

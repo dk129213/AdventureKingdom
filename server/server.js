@@ -12,6 +12,7 @@ const compression = require('compression');
 const { globalLimiter, slowDown } = require('./middleware/rateLimiter');
 const { db, dbPath } = require('./database');
 const { stampAssets } = require('./assetVersion');
+const { friendsVisible, withoutHiddenParts } = require('./openingDays');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -114,9 +115,23 @@ function sendPage(res, fileName) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     // The arcade refers to its scripts relatively, so stamping needs the page's folder.
-    res.send(stampAssets(html, path.posix.dirname(fileName)));
+    res.send(stampAssets(withoutHiddenParts(html), path.posix.dirname(fileName)));
   });
 }
+
+// While Adventure Friends is off its page leads to the homepage. 302: it will be back.
+app.get(['/adventure-friends', '/adventure-friends.html'], (req, res, next) => {
+  if (friendsVisible()) return next();
+  res.setHeader('Cache-Control', 'no-store');
+  res.redirect(302, '/');
+});
+
+app.get('/sitemap.xml', (req, res, next) => {
+  fs.readFile(path.join(__dirname, '..', 'public', 'sitemap.xml'), 'utf8', (err, xml) => {
+    if (err) return next();
+    res.type('application/xml').send(withoutHiddenParts(xml));
+  });
+});
 
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
@@ -276,14 +291,9 @@ setInterval(runScheduledBackup, 24 * 60 * 60 * 1000);
 // Goods have to be refreshed every day by 08:00 (NN 101/2026, point II). Checked every ten
 // minutes rather than at a set hour, so a restart at any time of day cannot skip a day. The
 // host stops the app when nobody visits, so a cron job should also fetch /cjenik each morning.
-const { publishIfChanged } = require('./cjenik');
-function publishPriceLists() {
-  for (const list of ['usluge', 'proizvodi']) {
-    try { publishIfChanged(list); } catch (err) { console.error(`Cjenik: publishing ${list} failed:`, err); }
-  }
-}
-publishPriceLists();
-setInterval(publishPriceLists, 10 * 60 * 1000);
+const { publishAll } = require('./cjenik');
+publishAll();
+setInterval(publishAll, 10 * 60 * 1000);
 
 // --- Adventure Friends bookings are kept for 12 months, as the privacy page says ---
 const { purgeOldBookings } = require('./friendsDb');

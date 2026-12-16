@@ -9,9 +9,10 @@
 
 const express = require('express');
 const path = require('path');
-const { SERVICES, PRODUCTS } = require('../priceList');
+const { PRODUCTS } = require('../priceList');
 const { productDetails } = require('../friendsDb');
-const { OUTLET, RETENTION_DAYS, listVersions, readVersion, publishIfChanged, money } = require('../cjenik');
+const { friendsVisible } = require('../openingDays');
+const { OUTLET, currentServices, RETENTION_DAYS, listVersions, readVersion, publishIfChanged, money } = require('../cjenik');
 const { stampAssets } = require('../assetVersion');
 
 const router = express.Router();
@@ -57,7 +58,11 @@ function sendCurrent(list) {
   };
 }
 router.get('/aktualni.csv', sendCurrent('usluge'));
-router.get('/aktualni-proizvodi.csv', sendCurrent('proizvodi'));
+router.get('/aktualni-proizvodi.csv', (req, res, next) => {
+  if (friendsVisible()) return next();
+  noStore(res);
+  res.status(404).type('text/plain').send('Trenutno nema proizvoda u ponudi. / No products are on offer at the moment.');
+}, sendCurrent('proizvodi'));
 
 // --- A specific published version (the 30-day archive) ---
 // Matched as a whole segment rather than `/:file.csv`, because Express 5 treats a dot in
@@ -72,14 +77,15 @@ router.get('/:file', (req, res) => {
 // --- Human-readable page ---
 router.get('/', (req, res) => {
   const version = publishIfChanged('usluge');
-  const productVersion = publishIfChanged('proizvodi');
+  const goods = friendsVisible(); // the goods are all for Adventure Friends
+  const productVersion = goods ? publishIfChanged('proizvodi') : null;
 
   const anchor = (item) => esc(money(item.sidrena)) + ' &euro;'
     + (item.sidrenaOd && item.sidrenaOd !== REFERENCE_DATE
       ? ' <span class="cj-asof">(' + esc(item.sidrenaOd) + ')</span>'
       : '');
 
-  const rows = SERVICES.map((s) => `
+  const rows = currentServices().map((s) => `
             <tr>
               <td>${esc(s.naziv)}</td>
               <td class="cj-price">${esc(money(s.cijena))} &euro;</td>
@@ -107,7 +113,7 @@ router.get('/', (req, res) => {
   const archiveOf = (list, newest) => listVersions(list).map((v) => `
             <li><a href="/cjenik/${esc(v.file)}">${esc(v.file)}</a>
                 <span class="cj-when">${esc(prettyStamp(v.stamp))}</span>
-                ${v.file === newest.file
+                ${newest && v.file === newest.file
                   ? '<span class="cj-current" data-hr>aktualni</span><span class="cj-current" data-en>current</span>'
                   : ''}</li>`).join('');
 
@@ -191,12 +197,12 @@ router.get('/', (req, res) => {
                   <a class="cj-download" href="/cjenik/aktualni.csv">
                     &#x2B07;&#xFE0F; <span data-hr>Cjenik usluga (CSV)</span><span data-en>Services price list (CSV)</span>
                   </a>
-                  <a class="cj-download" href="/cjenik/aktualni-proizvodi.csv">
+                  ${goods ? `<a class="cj-download" href="/cjenik/aktualni-proizvodi.csv">
                     &#x2B07;&#xFE0F; <span data-hr>Cjenik proizvoda (CSV)</span><span data-en>Products price list (CSV)</span>
-                  </a>
+                  </a>` : ''}
                 </p>
-                <p data-hr>Datoteke: <code>${esc(version.file)}</code>, <code>${esc(productVersion.file)}</code></p>
-                <p data-en>Files: <code>${esc(version.file)}</code>, <code>${esc(productVersion.file)}</code></p>
+                <p data-hr>Datoteke: <code>${esc(version.file)}</code>${goods ? `, <code>${esc(productVersion.file)}</code>` : ''}</p>
+                <p data-en>Files: <code>${esc(version.file)}</code>${goods ? `, <code>${esc(productVersion.file)}</code>` : ''}</p>
 
                 <h2 data-hr>Usluge</h2>
                 <h2 data-en>Services</h2>
@@ -213,7 +219,7 @@ router.get('/', (req, res) => {
                     </tbody>
                 </table>
 
-                <h2 data-hr>Proizvodi: odjeća i dodaci za Adventure Friends</h2>
+                ${goods ? `<h2 data-hr>Proizvodi: odjeća i dodaci za Adventure Friends</h2>
                 <h2 data-en>Products: Adventure Friends clothing and accessories</h2>
                 <p data-hr>Cjenik proizvoda objavljuje se svaki dan. Zadnja objava: ${esc(prettyStamp(productVersion.stamp))}</p>
                 <p data-en>The products price list is published every day. Last published: ${esc(prettyStamp(productVersion.stamp))}</p>
@@ -228,7 +234,7 @@ router.get('/', (req, res) => {
                     </thead>
                     <tbody>${productRows}
                     </tbody>
-                </table>
+                </table>` : ''}
 
                 <h2 data-hr>Arhiva objavljenih cjenika</h2>
                 <h2 data-en>Archive of published price lists</h2>
@@ -237,9 +243,9 @@ router.get('/', (req, res) => {
                 <h3 class="cj-sub"><span data-hr>Usluge</span><span data-en>Services</span></h3>
                 <ul class="cj-archive">${archiveOf('usluge', version)}
                 </ul>
-                <h3 class="cj-sub"><span data-hr>Proizvodi</span><span data-en>Products</span></h3>
+                ${listVersions('proizvodi').length ? `<h3 class="cj-sub"><span data-hr>Proizvodi</span><span data-en>Products</span></h3>
                 <ul class="cj-archive">${archiveOf('proizvodi', productVersion)}
-                </ul>
+                </ul>` : ''}
 
                 <a href="/" class="legal-back">&larr; <span data-hr>Povratak na početnu</span><span data-en>Back to home</span></a>
             </div>

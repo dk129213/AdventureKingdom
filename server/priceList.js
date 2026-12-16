@@ -101,8 +101,10 @@ const SERVICES = [
   { naziv: 'Tjedni program, animacija, (2. dijete)', cijena: 175.0, sidrena: 175.0, posebniOblik: null },
 
   // --- Adventure Friends ---
-  { naziv: 'Adventure Friends doživljaj (plišani prijatelj, srce, vrećica, rodni list, 1 sat igre)', cijena: FRIEND_PRICE, sidrena: FRIEND_ANCHOR, sidrenaOd: SIDRENA_FRIENDS, posebniOblik: null },
+  // `friends` marks what is left out while the owner has Adventure Friends turned off.
+  { friends: true, naziv: 'Adventure Friends doživljaj (plišani prijatelj, srce, vrećica, rodni list, 1 sat igre)', cijena: FRIEND_PRICE, sidrena: FRIEND_ANCHOR, sidrenaOd: SIDRENA_FRIENDS, posebniOblik: null },
   ...FRIENDS.map((f) => ({
+    friends: true,
     naziv: `Adventure Friends doživljaj - ${f.nameHr}`,
     cijena: FRIEND_PRICE, sidrena: FRIEND_ANCHOR, sidrenaOd: SIDRENA_FRIENDS, posebniOblik: null,
   })),

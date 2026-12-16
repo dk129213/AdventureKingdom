@@ -126,6 +126,16 @@
             <!-- OPENING DAYS TAB: when Adventure Friends opens, and which days the venue is closed -->
             <div class="tab-panel" id="tab-opening">
                 <section class="od-card">
+                    <h3>Adventure Friends on the website</h3>
+                    <p class="fr-admin-help">While this is off, families see nothing of Adventure Friends: no page, no booking and no prices. Bookings you already have stay here in the admin.</p>
+                    <div class="od-opens">
+                        <strong id="odVisible" role="status"></strong>
+                        <button class="action-btn confirm" id="odVisibleSwitch" hidden></button>
+                        <span id="odVisibleMsg" role="status"></span>
+                    </div>
+                </section>
+
+                <section class="od-card">
                     <h3>Adventure Friends opening day</h3>
                     <p class="fr-admin-help">Choose the first day you are open. Until then the website says when you open, and nobody can book an earlier day.</p>
                     <div class="od-opens">

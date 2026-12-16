@@ -25,6 +25,7 @@ const path = require('path');
 const { OUTLET, SERVICES, PRODUCTS } = require('./priceList');
 const { productDetails } = require('./friendsDb');
 const { zagrebNow } = require('./zagrebTime');
+const { friendsVisible } = require('./openingDays');
 
 const DIR = path.join(process.env.DATA_DIR || path.join(__dirname, '..', 'data'), 'cjenik');
 if (!fs.existsSync(DIR)) fs.mkdirSync(DIR, { recursive: true });
@@ -77,10 +78,13 @@ function field(value) {
   return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
+/** The services on offer now: without Adventure Friends while the owner has it turned off. */
+const currentServices = () => SERVICES.filter((s) => !s.friends || friendsVisible());
+
 /** The price list as CSV text, exactly the columns point IV requires. */
 function buildCsv() {
   const rows = [HEADER.join(SEP)];
-  for (const s of SERVICES) {
+  for (const s of currentServices()) {
     rows.push([
       field(s.naziv),
       field(money(s.cijena)),
@@ -119,8 +123,8 @@ function buildProductsCsv() {
 // The two published lists. The services file keeps the name it has always had; the goods file
 // carries an extra "proizvodi" so the two can never be mistaken for each other.
 const LISTS = {
-  usluge: { build: buildCsv, tag: null, daily: false, count: SERVICES.length },
-  proizvodi: { build: buildProductsCsv, tag: 'proizvodi', daily: true, count: PRODUCTS.length },
+  usluge: { build: buildCsv, tag: null, daily: false, count: () => currentServices().length },
+  proizvodi: { build: buildProductsCsv, tag: 'proizvodi', daily: true, count: () => PRODUCTS.length },
 };
 
 /** `ostalo_<adresa>_<oznaka>[_proizvodi]_<brojPohrane>_<YYYYMMDD-HHmm>.csv` (point VI). */
@@ -194,12 +198,20 @@ function publishIfChanged(list = 'usluge') {
   const brojPohrane = newest ? newest.brojPohrane + 1 : 1;
   const file = fileNameFor(brojPohrane, new Date(), list);
   fs.writeFileSync(path.join(DIR, file), csv, 'utf8');
-  console.log(`Cjenik: published ${file} (${count} ${list}).`);
+  console.log(`Cjenik: published ${file} (${count()} ${list}).`);
   prune(list);
   return listVersions(list)[0];
 }
 
+/** Publish whatever is on offer. The goods are all for Adventure Friends, so they follow its switch. */
+function publishAll() {
+  for (const list of friendsVisible() ? ['usluge', 'proizvodi'] : ['usluge']) {
+    try { publishIfChanged(list); } catch (err) { console.error(`Cjenik: publishing ${list} failed:`, err); }
+  }
+}
+
 module.exports = {
+  currentServices, publishAll,
   DIR, RETENTION_DAYS, OUTLET,
   buildCsv, buildProductsCsv, fileNameFor, outletPrefix, listVersions, readVersion, publishIfChanged, money, slug,
 };

@@ -192,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error(data.error);
       }
       await loadStock();
-      msg.textContent = 'Saved. The new price list is published.';
+      msg.textContent = data.file ? 'Saved. The new price list is published.' : 'Saved. It will be published when Adventure Friends is turned on.';
     } catch (err) {
       msg.textContent = err.message;
     } finally {
