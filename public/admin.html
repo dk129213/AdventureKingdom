@@ -106,18 +106,17 @@
                     </div>
                 </div>
 
-                <!-- Goods price list: what the law asks for and only the shop knows -->
+                <!-- Which clothing is in stock -->
                 <div id="frStockPanel" hidden>
-                    <p class="fr-admin-help">Clothing is sold as goods, so the published price list must show a code, brand and barcode for every item, and whether it is in stock. Untick an item when it sells out. Saving publishes a new price list straight away.</p>
-                    <p class="fr-admin-help"><strong id="frStockMissing"></strong> <a href="/cjenik" target="_blank" rel="noopener">See the published price list</a></p>
+                    <p class="fr-admin-help">Untick an item when it sells out. The booking page then shows it as out of stock.</p>
                     <div class="fr-admin-scroll">
                         <table class="res-table fr-admin-table">
-                            <thead><tr><th>Item</th><th>Price</th><th>Code (šifra)</th><th>Brand (marka)</th><th>Barcode (barkod)</th><th>In stock</th></tr></thead>
+                            <thead><tr><th>Item</th><th>Price</th><th>In stock</th></tr></thead>
                             <tbody id="frStockBody"></tbody>
                         </table>
                     </div>
                     <p style="margin-top:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
-                        <button class="action-btn confirm" id="frStockSave" style="padding:12px 22px;">Save and publish</button>
+                        <button class="action-btn confirm" id="frStockSave" style="padding:12px 22px;">Save</button>
                         <span id="frStockMsg" role="status"></span>
                     </p>
                 </div>

@@ -9,9 +9,6 @@
 
 const express = require('express');
 const path = require('path');
-const { PRODUCTS } = require('../priceList');
-const { productDetails } = require('../friendsDb');
-const { friendsVisible } = require('../openingDays');
 const { OUTLET, currentServices, RETENTION_DAYS, listVersions, readVersion, publishIfChanged, money } = require('../cjenik');
 const { stampAssets } = require('../assetVersion');
 
@@ -49,20 +46,11 @@ function sendCsv(res, csv, fileName) {
   res.send(csv);
 }
 
-// --- The current price lists, at stable addresses for automated collection ---
-// Services and goods are separate files because the decision sets different columns for each.
-function sendCurrent(list) {
-  return (req, res) => {
-    const { file } = publishIfChanged(list);
-    sendCsv(res, readVersion(file), file);
-  };
-}
-router.get('/aktualni.csv', sendCurrent('usluge'));
-router.get('/aktualni-proizvodi.csv', (req, res, next) => {
-  if (friendsVisible()) return next();
-  noStore(res);
-  res.status(404).type('text/plain').send('Trenutno nema proizvoda u ponudi. / No products are on offer at the moment.');
-}, sendCurrent('proizvodi'));
+// --- The current price list, at a stable address for automated collection ---
+router.get('/aktualni.csv', (req, res) => {
+  const { file } = publishIfChanged();
+  sendCsv(res, readVersion(file), file);
+});
 
 // --- A specific published version (the 30-day archive) ---
 // Matched as a whole segment rather than `/:file.csv`, because Express 5 treats a dot in
@@ -76,9 +64,7 @@ router.get('/:file', (req, res) => {
 
 // --- Human-readable page ---
 router.get('/', (req, res) => {
-  const version = publishIfChanged('usluge');
-  const goods = friendsVisible(); // the goods are all for Adventure Friends
-  const productVersion = goods ? publishIfChanged('proizvodi') : null;
+  const version = publishIfChanged();
 
   const anchor = (item) => esc(money(item.sidrena)) + ' &euro;'
     + (item.sidrenaOd && item.sidrenaOd !== REFERENCE_DATE
@@ -95,27 +81,14 @@ router.get('/', (req, res) => {
               <td>${s.posebniOblik ? esc(s.posebniOblik) : '&mdash;'}</td>
             </tr>`).join('');
 
-  const details = productDetails();
-  const productRows = PRODUCTS.map((p) => {
-    const d = details[p.id];
-    const codes = [d.marka && `Marka: ${d.marka}`, d.sifra && `Šifra: ${d.sifra}`, d.barkod && `Barkod: ${d.barkod}`].filter(Boolean);
-    return `
-            <tr>
-              <td>${esc(p.naziv)}${codes.length ? `<br><span class="cj-asof cj-codes">${esc(codes.join(', '))}</span>` : ''}</td>
-              <td class="cj-price">${esc(money(p.cijena))} &euro;<span class="cj-asof">/${esc(p.jedinicaMjere)}</span></td>
-              <td class="cj-anchor">${anchor(p)}</td>
-              <td>${d.available
-                ? '<span data-hr>dostupno</span><span data-en>in stock</span>'
-                : '<span data-hr>nedostupno</span><span data-en>out of stock</span>'}</td>
-            </tr>`;
-  }).join('');
-
-  const archiveOf = (list, newest) => listVersions(list).map((v) => `
+  const archiveOf = (versions) => versions.map((v) => `
             <li><a href="/cjenik/${esc(v.file)}">${esc(v.file)}</a>
                 <span class="cj-when">${esc(prettyStamp(v.stamp))}</span>
-                ${newest && v.file === newest.file
+                ${v.file === version.file
                   ? '<span class="cj-current" data-hr>aktualni</span><span class="cj-current" data-en>current</span>'
                   : ''}</li>`).join('');
+
+  const goodsArchive = listVersions('proizvodi');
 
   const html = `<!DOCTYPE html>
 <html lang="hr" data-lang="hr">
@@ -124,7 +97,7 @@ router.get('/', (req, res) => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="/images/logo.png">
     <title>Cjenik / Price list - Adventure Kingdom</title>
-    <meta name="description" content="Službeni cjenik usluga i proizvoda Adventure Kingdom sa sidrenim cijenama i strojno čitljivom CSV datotekom.">
+    <meta name="description" content="Službeni cjenik usluga Adventure Kingdom sa sidrenim cijenama i strojno čitljivom CSV datotekom.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -145,7 +118,6 @@ router.get('/', (req, res) => {
         .cj-table .cj-anchor { color: var(--text-muted); white-space: nowrap; }
         .cj-new { font-style: italic; font-size: 0.85rem; }
         .cj-asof { color: var(--stone); font-size: 0.78rem; white-space: nowrap; }
-        .cj-table .cj-codes { white-space: normal; }
         .cj-sub { font-family: var(--font-heading); font-size: 1rem; color: var(--text-dark); margin: 18px 0 4px; }
         .cj-download { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, var(--gold), var(--gold-dark)); color: var(--bg-dark); font-weight: 700; padding: 12px 22px; border-radius: var(--radius-lg); margin: 4px 8px 8px 0; }
         .cj-archive { list-style: none; padding: 0; font-size: 0.88rem; }
@@ -158,7 +130,6 @@ router.get('/', (req, res) => {
             .legal-content { padding: 28px 18px; }
             .cj-table th, .cj-table td { padding: 8px 5px; font-size: 0.82rem; }
             .cj-table th { font-size: 0.72rem; letter-spacing: 0; }
-            .cj-table .cj-price .cj-asof { display: block; }
             .cj-table .cj-anchor, .cj-table .cj-anchor .cj-asof { white-space: normal; }
         }
     </style>
@@ -197,12 +168,9 @@ router.get('/', (req, res) => {
                   <a class="cj-download" href="/cjenik/aktualni.csv">
                     &#x2B07;&#xFE0F; <span data-hr>Cjenik usluga (CSV)</span><span data-en>Services price list (CSV)</span>
                   </a>
-                  ${goods ? `<a class="cj-download" href="/cjenik/aktualni-proizvodi.csv">
-                    &#x2B07;&#xFE0F; <span data-hr>Cjenik proizvoda (CSV)</span><span data-en>Products price list (CSV)</span>
-                  </a>` : ''}
                 </p>
-                <p data-hr>Datoteke: <code>${esc(version.file)}</code>${goods ? `, <code>${esc(productVersion.file)}</code>` : ''}</p>
-                <p data-en>Files: <code>${esc(version.file)}</code>${goods ? `, <code>${esc(productVersion.file)}</code>` : ''}</p>
+                <p data-hr>Datoteka: <code>${esc(version.file)}</code></p>
+                <p data-en>File: <code>${esc(version.file)}</code></p>
 
                 <h2 data-hr>Usluge</h2>
                 <h2 data-en>Services</h2>
@@ -219,32 +187,15 @@ router.get('/', (req, res) => {
                     </tbody>
                 </table>
 
-                ${goods ? `<h2 data-hr>Proizvodi: odjeća i dodaci za Adventure Friends</h2>
-                <h2 data-en>Products: Adventure Friends clothing and accessories</h2>
-                <p data-hr>Cjenik proizvoda objavljuje se svaki dan. Zadnja objava: ${esc(prettyStamp(productVersion.stamp))}</p>
-                <p data-en>The products price list is published every day. Last published: ${esc(prettyStamp(productVersion.stamp))}</p>
-                <table class="cj-table">
-                    <thead>
-                        <tr>
-                            <th><span data-hr>Proizvod</span><span data-en>Product</span></th>
-                            <th><span data-hr>Cijena</span><span data-en>Price</span></th>
-                            <th><span data-hr>Cijena na ${REFERENCE_DATE}</span><span data-en>Price on 10 Sept 2026</span></th>
-                            <th><span data-hr>Dostupnost</span><span data-en>Availability</span></th>
-                        </tr>
-                    </thead>
-                    <tbody>${productRows}
-                    </tbody>
-                </table>` : ''}
-
                 <h2 data-hr>Arhiva objavljenih cjenika</h2>
                 <h2 data-en>Archive of published price lists</h2>
                 <p data-hr>Objavljeni cjenici ostaju dostupni ${RETENTION_DAYS} dana od objave, odnosno od svake promjene.</p>
                 <p data-en>Published price lists stay available for ${RETENTION_DAYS} days from publication or from each change.</p>
                 <h3 class="cj-sub"><span data-hr>Usluge</span><span data-en>Services</span></h3>
-                <ul class="cj-archive">${archiveOf('usluge', version)}
+                <ul class="cj-archive">${archiveOf(listVersions())}
                 </ul>
-                ${listVersions('proizvodi').length ? `<h3 class="cj-sub"><span data-hr>Proizvodi</span><span data-en>Products</span></h3>
-                <ul class="cj-archive">${archiveOf('proizvodi', productVersion)}
+                ${goodsArchive.length ? `<h3 class="cj-sub"><span data-hr>Proizvodi</span><span data-en>Products</span></h3>
+                <ul class="cj-archive">${archiveOf(goodsArchive)}
                 </ul>` : ''}
 
                 <a href="/" class="legal-back">&larr; <span data-hr>Povratak na početnu</span><span data-en>Back to home</span></a>

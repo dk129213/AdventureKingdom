@@ -15,8 +15,7 @@ const { requireAuth, requireRole, requireStaff } = require('../middleware/auth')
 const {
   FRIENDS, OUTFIT_TIERS, OUTFIT_ITEMS, EXPERIENCE, FRIEND_PRICE, FRIEND_ANCHOR, ANCHOR_DATE, WEEKDAY_SLOTS, slotsFor, SLOT_MINUTES, friendsById,
 } = require('../friendsCatalogue');
-const { stmts, availability, book, withFriend, setStatus, productDetails, saveProducts } = require('../friendsDb');
-const { publishIfChanged } = require('../cjenik');
+const { stmts, availability, book, withFriend, setStatus, stock, saveStock } = require('../friendsDb');
 const { zagrebNow } = require('../zagrebTime');
 const { friendsVisible, opensOn, friendsShut } = require('../openingDays');
 const { notifyFriendOwner, notifyFriendCustomer, notifyFriendStatus } = require('../friendsEmail');
@@ -68,14 +67,6 @@ function cleanEmail(value) {
   return value.trim().toLowerCase().slice(0, 100);
 }
 
-/** EAN-8, UPC-A or EAN-13, including the check digit, so a mistyped barcode is never published. */
-function validBarcode(code) {
-  if (!/^(\d{8}|\d{12}|\d{13})$/.test(code)) return false;
-  const digits = [...code].map(Number).reverse();
-  const sum = digits.slice(1).reduce((t, d, i) => t + d * (i % 2 === 0 ? 3 : 1), 0);
-  return (10 - (sum % 10)) % 10 === digits[0];
-}
-
 /** today..+6 months, matching the birthday form's window. */
 function dateProblem(date) {
   if (!DATE_RE.test(date)) return 'Valid date required (YYYY-MM-DD).';
@@ -123,7 +114,7 @@ router.use(['/catalogue', '/availability', '/book'], (req, res, next) => {
 
 // --- PUBLIC: what we offer ---
 router.get('/catalogue', (req, res) => {
-  const details = productDetails();
+  const inStock = stock();
   res.json({
     success: true,
     price: FRIEND_PRICE,
@@ -136,7 +127,7 @@ router.get('/catalogue', (req, res) => {
     friends: FRIENDS.map((f) => ({ id: f.id, nameHr: f.nameHr, nameEn: f.nameEn, photo: stampedPhoto(f.photo) })),
     outfits: OUTFIT_TIERS.map((t) => ({
       ...t,
-      items: t.items.map((i) => ({ ...i, available: details[i.id].available })),
+      items: t.items.map((i) => ({ ...i, available: inStock[i.id] })),
     })),
   });
 });
@@ -284,42 +275,30 @@ router.post('/admin/:id/status', staff, (req, res) => {
   }
 });
 
-// --- ADMIN: code, brand, barcode and stock of the clothing (goods price list, point III) ---
+// --- ADMIN: which clothing is in stock ---
 const admin = [requireAuth, requireRole('admin')];
 
-router.get('/admin/products', admin, (req, res) => {
-  const details = productDetails();
+router.get('/admin/stock', admin, (req, res) => {
+  const inStock = stock();
   res.json({
     success: true,
-    data: OUTFIT_ITEMS.map((i) => ({ id: i.id, nameHr: i.nameHr, nameEn: i.nameEn, price: i.price, ...details[i.id] })),
+    data: OUTFIT_ITEMS.map((i) => ({ id: i.id, nameHr: i.nameHr, nameEn: i.nameEn, price: i.price, available: inStock[i.id] })),
   });
 });
 
-router.put('/admin/products', admin, (req, res) => {
+router.put('/admin/stock', admin, (req, res) => {
   try {
-    const rows = (req.body || {}).products;
-    if (!Array.isArray(rows) || !rows.length || rows.length > OUTFIT_ITEMS.length) {
+    const { items } = req.body || {};
+    if (!Array.isArray(items) || !items.length || items.length > OUTFIT_ITEMS.length) {
       return res.status(400).json({ error: 'Nothing to save.' });
     }
-    const known = Object.fromEntries(OUTFIT_ITEMS.map((i) => [i.id, i]));
-    const cleaned = [];
-    for (const r of rows) {
-      const item = known[(r || {}).id];
-      if (!item) return res.status(400).json({ error: 'Unknown item.' });
-      const barkod = clean(r.barkod, 20).replace(/[\s-]/g, '');
-      if (barkod && !validBarcode(barkod)) {
-        return res.status(400).json({ error: `${item.nameEn}: that barcode is not valid. Check the digits under the bars.`, id: item.id });
-      }
-      // A leading = + - or @ would be run as a formula when the file is opened in Excel.
-      const text = (v, max) => clean(v, max).replace(/^[=+\-@\s]+/, '');
-      cleaned.push({ id: item.id, sifra: text(r.sifra, 40), marka: text(r.marka, 60), barkod, available: r.available !== false });
+    if (!items.every((r) => r && typeof r.available === 'boolean' && OUTFIT_ITEMS.some((i) => i.id === r.id))) {
+      return res.status(400).json({ error: 'Unknown item.' });
     }
-    saveProducts(cleaned);
-    // Nothing is published while Adventure Friends is off; the details are saved all the same.
-    const version = friendsVisible() ? publishIfChanged('proizvodi') : null;
-    res.json({ success: true, file: version && version.file });
+    saveStock(items);
+    res.json({ success: true });
   } catch (err) {
-    console.error('Adventure Friends products error:', err);
+    console.error('Adventure Friends stock error:', err);
     res.status(500).json({ error: 'Internal server error.' });
   }
 });

@@ -2,8 +2,8 @@
    Admin — Adventure Friends
    =============================================
    Appointments for the plush workshop, separate from birthday reservations. Confirming or
-   rejecting one e-mails the customer, exactly as it does for a birthday. The last view holds
-   the codes, barcodes and stock the goods price list has to publish.
+   rejecting one e-mails the customer, exactly as it does for a birthday. The last view
+   says which clothing is in stock.
    ============================================= */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -136,63 +136,37 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // ---------- clothing: codes, barcodes, stock ----------
+  // ---------- clothing in stock ----------
   let stock = [];
-  const FIELDS = ['sifra', 'marka', 'barkod'];
-
-  function showMissing() {
-    const missing = stock.filter((p) => FIELDS.some((f) => !p[f])).length;
-    $('frStockMissing').textContent = missing
-      ? `${missing} of ${stock.length} items still need a code, brand or barcode.`
-      : 'Every item has its code, brand and barcode.';
-  }
 
   async function loadStock() {
     const body = $('frStockBody');
     $('frStockMsg').textContent = '';
     try {
-      stock = (await api('/api/friends/admin/products')).data;
-      showMissing();
+      stock = (await api('/api/friends/admin/stock')).data;
       body.innerHTML = stock.map((p) => `<tr data-product="${esc(p.id)}">
         <td><strong>${esc(p.nameEn)}</strong><br><small>${esc(p.nameHr)}</small></td>
         <td>${Number(p.price).toFixed(2).replace('.', ',')} €</td>
-        <td><input type="text" data-field="sifra" maxlength="40" value="${esc(p.sifra)}" aria-label="Code, ${esc(p.nameEn)}"></td>
-        <td><input type="text" data-field="marka" maxlength="60" value="${esc(p.marka)}" aria-label="Brand, ${esc(p.nameEn)}"></td>
-        <td><input type="text" data-field="barkod" maxlength="20" inputmode="numeric" value="${esc(p.barkod)}" aria-label="Barcode, ${esc(p.nameEn)}"></td>
-        <td><input type="checkbox" data-field="available" ${p.available ? 'checked' : ''} aria-label="In stock, ${esc(p.nameEn)}"></td>
+        <td><input type="checkbox" ${p.available ? 'checked' : ''} aria-label="In stock, ${esc(p.nameEn)}"></td>
       </tr>`).join('');
       labelCells(body);
     } catch (err) {
-      body.innerHTML = message(6, err.message);
+      body.innerHTML = message(3, err.message);
     }
   }
 
   $('frStockSave').addEventListener('click', async () => {
     const msg = $('frStockMsg');
-    const changed = [];
-    $('frStockBody').querySelectorAll('[data-product]').forEach((row) => {
-      const old = stock.find((p) => p.id === row.dataset.product);
-      const now = { id: old.id, available: row.querySelector('[data-field="available"]').checked };
-      FIELDS.forEach((f) => {
-        const input = row.querySelector(`[data-field="${f}"]`);
-        input.classList.remove('is-wrong');
-        now[f] = input.value.trim();
-      });
-      if (now.available !== old.available || FIELDS.some((f) => now[f] !== old[f])) changed.push(now);
-    });
-    if (!changed.length) { msg.textContent = 'Nothing has changed.'; return; }
+    const items = [...$('frStockBody').querySelectorAll('[data-product]')]
+      .map((row) => ({ id: row.dataset.product, available: row.querySelector('input').checked }))
+      .filter((now) => now.available !== stock.find((p) => p.id === now.id).available);
+    if (!items.length) { msg.textContent = 'Nothing has changed.'; return; }
 
     $('frStockSave').disabled = true;
     try {
-      const res = await Auth.apiFetch('/api/friends/admin/products', { method: 'PUT', body: JSON.stringify({ products: changed }) });
-      const data = await res.json();
-      if (!res.ok) {
-        const row = data.id && $('frStockBody').querySelector(`[data-product="${data.id}"] [data-field="barkod"]`);
-        if (row) { row.classList.add('is-wrong'); row.focus(); }
-        throw new Error(data.error);
-      }
+      await api('/api/friends/admin/stock', { method: 'PUT', body: JSON.stringify({ items }) });
       await loadStock();
-      msg.textContent = data.file ? 'Saved. The new price list is published.' : 'Saved. It will be published when Adventure Friends is turned on.';
+      msg.textContent = 'Saved.';
     } catch (err) {
       msg.textContent = err.message;
     } finally {

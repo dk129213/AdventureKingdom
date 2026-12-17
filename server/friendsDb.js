@@ -39,8 +39,8 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_friend_bookings_created ON friend_bookings (created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_friend_bookings_status ON friend_bookings (status);
 
-  -- What the goods price list needs and the catalogue cannot know (NN 101/2026, point III).
-  -- An item with no row here is in stock and has no code, brand or barcode entered yet.
+  -- Which clothing is in stock. An item with no row here is. The code, brand and barcode columns
+  -- date from 16.12.2026, when clothing was listed as goods, and are no longer used.
   CREATE TABLE IF NOT EXISTS friend_products (
     id TEXT PRIMARY KEY,
     sifra TEXT NOT NULL DEFAULT '',
@@ -107,12 +107,9 @@ const stmts = {
 
   products: db.prepare('SELECT * FROM friend_products'),
 
-  saveProduct: db.prepare(`
-    INSERT INTO friend_products (id, sifra, marka, barkod, available)
-    VALUES (@id, @sifra, @marka, @barkod, @available)
-    ON CONFLICT(id) DO UPDATE SET
-      sifra = excluded.sifra, marka = excluded.marka, barkod = excluded.barkod,
-      available = excluded.available, updated_at = datetime('now')
+  saveStock: db.prepare(`
+    INSERT INTO friend_products (id, available) VALUES (@id, @available)
+    ON CONFLICT(id) DO UPDATE SET available = excluded.available, updated_at = datetime('now')
   `),
 };
 
@@ -174,20 +171,17 @@ function setStatus(id, status, reason = null) {
   }
 }
 
-/** Code, brand, barcode and stock for every clothing item, keyed by item id. */
-function productDetails() {
-  const saved = Object.fromEntries(stmts.products.all().map((r) => [r.id, r]));
-  return Object.fromEntries(OUTFIT_ITEMS.map(({ id }) => {
-    const r = saved[id];
-    return [id, { sifra: r ? r.sifra : '', marka: r ? r.marka : '', barkod: r ? r.barkod : '', available: r ? r.available === 1 : true }];
-  }));
+/** Whether each clothing item is in stock, keyed by item id. */
+function stock() {
+  const saved = Object.fromEntries(stmts.products.all().map((r) => [r.id, r.available === 1]));
+  return Object.fromEntries(OUTFIT_ITEMS.map(({ id }) => [id, saved[id] !== false]));
 }
 
-const saveProducts = db.transaction((rows) => {
-  rows.forEach((r) => stmts.saveProduct.run({ ...r, available: r.available ? 1 : 0 }));
+const saveStock = db.transaction((rows) => {
+  rows.forEach((r) => stmts.saveStock.run({ id: r.id, available: r.available ? 1 : 0 }));
 });
 
 /** Remove bookings whose date is more than a year ago. This table only. Returns how many. */
 const purgeOldBookings = () => stmts.purge.run().changes;
 
-module.exports = { stmts, availability, book, withFriend, setStatus, productDetails, saveProducts, purgeOldBookings };
+module.exports = { stmts, availability, book, withFriend, setStatus, stock, saveStock, purgeOldBookings };

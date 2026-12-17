@@ -287,13 +287,10 @@ function runScheduledBackup() {
 runScheduledBackup();
 setInterval(runScheduledBackup, 24 * 60 * 60 * 1000);
 
-// --- Price lists ---
-// Goods have to be refreshed every day by 08:00 (NN 101/2026, point II). Checked every ten
-// minutes rather than at a set hour, so a restart at any time of day cannot skip a day. The
-// host stops the app when nobody visits, so a cron job should also fetch /cjenik each morning.
-const { publishAll } = require('./cjenik');
-publishAll();
-setInterval(publishAll, 10 * 60 * 1000);
+// --- Price list ---
+// A change has to be published by 08:00 on the day it applies (NN 101/2026, point II). Prices
+// change only with an update of this app, which restarts it, or with the switch in the admin.
+require('./cjenik').publishIfChanged();
 
 // --- Adventure Friends bookings are kept for 12 months, as the privacy page says ---
 const { purgeOldBookings } = require('./friendsDb');

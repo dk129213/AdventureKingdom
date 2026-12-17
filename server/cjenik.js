@@ -8,22 +8,16 @@
 //        stay available for 30 days from publication / from each change.
 //   IV.  For each service: naziv usluge; maloprodajna cijena + whether it was applied
 //        during a special form of sale, with that sale's name; sidrena cijena.
-//   II.  (goods)  A trader updates the goods price list once a day, by 08:00. So the goods
-//        file gets a new version every day even when nothing in it has changed.
-//   III. For goods: naziv, šifra, marka, jedinica mjere, cijena za jedinicu mjere,
-//        maloprodajna cijena + special form of sale, sidrena cijena, barkod, dostupnost.
 //   VI.  The file name includes the outlet type, the outlet address, the outlet label,
 //        the storage number and a timestamp with the date and time the file was sent.
 //   VII. Automated collection in real time must be possible.
 //
-// Services and goods are two files because the decision gives them different columns. A new
-// services version is written only when the content actually changes, so restarts and
-// redeploys do not spam the archive with identical files.
+// Everything is sold as a service, so there is one file. A new version is written only when the
+// content actually changes, so restarts and redeploys do not spam the archive with identical files.
 
 const fs = require('fs');
 const path = require('path');
-const { OUTLET, SERVICES, PRODUCTS } = require('./priceList');
-const { productDetails } = require('./friendsDb');
+const { OUTLET, SERVICES } = require('./priceList');
 const { zagrebNow } = require('./zagrebTime');
 const { friendsVisible } = require('./openingDays');
 
@@ -40,20 +34,6 @@ const HEADER = [
   'posebni_oblik_prodaje',
   'naziv_posebnog_oblika_prodaje',
   'sidrena_cijena',
-];
-
-const PRODUCT_HEADER = [
-  'naziv_proizvoda',
-  'sifra',
-  'marka',
-  'jedinica_mjere',
-  'cijena_za_jedinicu_mjere',
-  'maloprodajna_cijena',
-  'posebni_oblik_prodaje',
-  'naziv_posebnog_oblika_prodaje',
-  'sidrena_cijena',
-  'barkod',
-  'dostupnost',
 ];
 
 /** ASCII slug — file names must survive any filesystem and any inspector's tooling. */
@@ -97,43 +77,15 @@ function buildCsv() {
   return BOM + rows.join('\r\n') + '\r\n';
 }
 
-/** The goods price list as CSV text, exactly the columns point III requires. */
-function buildProductsCsv() {
-  const details = productDetails();
-  const rows = [PRODUCT_HEADER.join(SEP)];
-  for (const p of PRODUCTS) {
-    const d = details[p.id];
-    rows.push([
-      field(p.naziv),
-      field(d.sifra),
-      field(d.marka),
-      field(p.jedinicaMjere),
-      field(money(p.cijena)), // sold by the piece, so the unit price is the price
-      field(money(p.cijena)),
-      field(p.posebniOblik ? 'DA' : 'NE'),
-      field(p.posebniOblik || ''),
-      field(money(p.sidrena)),
-      field(d.barkod),
-      field(d.available ? 'dostupno' : 'nedostupno'),
-    ].join(SEP));
-  }
-  return BOM + rows.join('\r\n') + '\r\n';
-}
-
-// The two published lists. The services file keeps the name it has always had; the goods file
-// carries an extra "proizvodi" so the two can never be mistaken for each other.
-const LISTS = {
-  usluge: { build: buildCsv, tag: null, daily: false, count: () => currentServices().length },
-  proizvodi: { build: buildProductsCsv, tag: 'proizvodi', daily: true, count: () => PRODUCTS.length },
-};
-
-/** `ostalo_<adresa>_<oznaka>[_proizvodi]_<brojPohrane>_<YYYYMMDD-HHmm>.csv` (point VI). */
-function fileNameFor(brojPohrane, when = new Date(), list = 'usluge') {
+/** `ostalo_<adresa>_<oznaka>_<brojPohrane>_<YYYYMMDD-HHmm>.csv` (point VI). */
+function fileNameFor(brojPohrane, when = new Date()) {
   const now = zagrebNow(when);
   const stamp = `${now.date.replace(/-/g, '')}-${now.time.replace(':', '')}`;
-  return [outletPrefix(), LISTS[list].tag, brojPohrane, stamp].filter((x) => x !== null).join('_') + '.csv';
+  return [outletPrefix(), brojPohrane, stamp].join('_') + '.csv';
 }
 
+// A goods list was published for part of 16.12.2026, with "proizvodi" in its name. Such a file can
+// still be opened and is listed in the archive, but no new one is ever written.
 const FILE_RE = /^([a-z0-9-]+_[a-z0-9-]+_[a-z0-9-]+)(?:_(proizvodi))?_(\d+)_(\d{8}-\d{4})\.csv$/;
 
 /** The part of a published file name that identifies the outlet (point VI). */
@@ -141,11 +93,11 @@ function outletPrefix() {
   return [slug(OUTLET.oblik), slug(OUTLET.adresa), slug(OUTLET.oznaka)].join('_');
 }
 
-/** Every published version of one list, newest first. */
-function listVersions(list = 'usluge') {
+/** Every published version, newest first. `tag` is 'proizvodi' for the old goods files. */
+function listVersions(tag = null) {
   return fs.readdirSync(DIR)
     .map((f) => ({ file: f, m: f.match(FILE_RE) }))
-    .filter(({ m }) => m && (m[2] || null) === LISTS[list].tag)
+    .filter(({ m }) => m && (m[2] || null) === tag)
     .map(({ file, m }) => ({
       file, prefix: m[1], brojPohrane: parseInt(m[3], 10), stamp: m[4], mtime: fs.statSync(path.join(DIR, file)).mtimeMs,
     }))
@@ -160,9 +112,9 @@ function readVersion(file) {
 }
 
 /** Drop versions older than the 30 days point II requires them to stay available for. */
-function prune(list) {
+function prune() {
   const cutoff = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
-  const versions = listVersions(list);
+  const versions = listVersions();
   // Newest first, so versions[i - 1] is the one that replaced versions[i]. The 30 days run from
   // that moment: a list that stood for two months must not vanish the day a price changes.
   for (let i = 1; i < versions.length; i++) { // from 1: never delete the current one
@@ -173,45 +125,35 @@ function prune(list) {
 }
 
 /**
- * Publish a list if it differs from its newest published version, or -- for goods, which have
- * to be refreshed daily -- if nothing has been published yet today.
+ * Publish the price list if it differs from its newest published version.
  * Returns the current version either way.
  */
-function publishIfChanged(list = 'usluge') {
-  const { build, daily, count } = LISTS[list];
-  const csv = build();
-  const newest = listVersions(list)[0];
+function publishIfChanged() {
+  const csv = buildCsv();
+  const newest = listVersions()[0];
 
   // The outlet type, address and label live in the file NAME, not in the contents, so a
   // change to any of them has to publish a new file even when no price moved. Comparing
   // contents alone would leave the old name standing as the current price list.
   const upToDate = newest
     && newest.prefix === outletPrefix()
-    && readVersion(newest.file) === csv
-    && (!daily || newest.stamp.slice(0, 8) === zagrebNow().date.replace(/-/g, ''));
+    && readVersion(newest.file) === csv;
 
   if (upToDate) {
-    prune(list);
+    prune();
     return newest;
   }
 
   const brojPohrane = newest ? newest.brojPohrane + 1 : 1;
-  const file = fileNameFor(brojPohrane, new Date(), list);
+  const file = fileNameFor(brojPohrane);
   fs.writeFileSync(path.join(DIR, file), csv, 'utf8');
-  console.log(`Cjenik: published ${file} (${count()} ${list}).`);
-  prune(list);
-  return listVersions(list)[0];
-}
-
-/** Publish whatever is on offer. The goods are all for Adventure Friends, so they follow its switch. */
-function publishAll() {
-  for (const list of friendsVisible() ? ['usluge', 'proizvodi'] : ['usluge']) {
-    try { publishIfChanged(list); } catch (err) { console.error(`Cjenik: publishing ${list} failed:`, err); }
-  }
+  console.log(`Cjenik: published ${file} (${currentServices().length} services).`);
+  prune();
+  return listVersions()[0];
 }
 
 module.exports = {
-  currentServices, publishAll,
+  currentServices,
   DIR, RETENTION_DAYS, OUTLET,
-  buildCsv, buildProductsCsv, fileNameFor, outletPrefix, listVersions, readVersion, publishIfChanged, money, slug,
+  buildCsv, fileNameFor, outletPrefix, listVersions, readVersion, publishIfChanged, money, slug,
 };

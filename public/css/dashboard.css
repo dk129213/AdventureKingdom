@@ -1173,9 +1173,6 @@
 .fr-admin-empty { text-align: center; padding: 40px !important; color: #6B7280; }
 .fr-admin-help { margin: 0 0 12px; max-width: 75ch; color: #374151; line-height: 1.5; }
 .fr-admin-help a { color: var(--blue-dark); font-weight: 600; text-decoration: underline; }
-.fr-admin-table input[type="text"] { width: 100%; min-width: 120px; padding: 8px 10px; border: 2px solid #E5E7EB; border-radius: 8px; font-family: var(--font-body); font-size: 0.9rem; }
-.fr-admin-table input[type="text"]:focus { outline: none; border-color: var(--gold); }
-.fr-admin-table input.is-wrong { border-color: #E74C3C; }
 .fr-admin-table input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
 .fr-tab-count { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #FFD700; color: #3C1518; font-size: 0.78rem; font-weight: 700; text-align: center; }
 .fr-tab-count[hidden] { display: none; }

@@ -5,7 +5,7 @@ const express = require('express');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { zagrebNow } = require('../zagrebTime');
 const { isDate, setFriendsVisible, setOpensOn, setClosed, overview } = require('../openingDays');
-const { publishAll } = require('../cjenik');
+const { publishIfChanged } = require('../cjenik');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('admin'));
@@ -14,12 +14,12 @@ router.get('/', (req, res) => {
   res.json({ success: true, ...overview() });
 });
 
-// Put Adventure Friends on the website, or take it off. The price lists follow at once.
+// Put Adventure Friends on the website, or take it off. The price list follows at once.
 router.put('/visible', (req, res) => {
   const { visible } = req.body || {};
   if (typeof visible !== 'boolean') return res.status(400).json({ error: 'Please choose on or off.' });
   setFriendsVisible(visible);
-  publishAll();
+  publishIfChanged();
   res.json({ success: true, ...overview() });
 });
 
