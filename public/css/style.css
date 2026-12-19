@@ -2353,54 +2353,61 @@ img { max-width: 100%; display: block; }
 }
 
 /* ========== PEEKING LION (link to Adventure Friends) ==========
-   Fixed to the right edge. At rest the lion is half hidden behind the edge of the screen; on
-   hover he slides in until the straight cut on his side meets the edge. Sits above sections
-   (40) and below the navbar, menus and cookie banner (999+). --peek is the overall size. */
+   Fixed to the left edge. At rest the lion is half hidden behind the edge of the screen and
+   his words are gone. When he comes out (on hover, with the keyboard, or by himself every few
+   seconds, see js/homeFriends.js) he slides in until the straight cut on his side meets the
+   edge, and the words pop out above him. Sits above sections
+   (40) and below the navbar, menus and cookie banner (999+). --peek is the overall size.
+   The picture was drawn peeking in from the right, so ".peek-lion" mirrors it with scaleX(-1).
+   The words are a separate picture and are never mirrored. */
 .peek {
     --peek: clamp(128px, 11.5vw, 176px);
     position: fixed;
-    right: 0;
+    left: 0;
     top: 50%;
     z-index: 40;
     width: var(--peek);
-    height: calc(var(--peek) * 1.42);
-    margin-top: calc(var(--peek) * -0.71);
+    height: calc(var(--peek) * 1.5);     /* tall enough that his crown stays clear of the words */
+    margin-top: calc(var(--peek) * -0.75);
     overflow: hidden;               /* keeps the hidden half from widening the page */
     -webkit-tap-highlight-color: transparent;
     transition: opacity 0.3s ease, visibility 0s;
+    pointer-events: none;           /* only the lion, and the words while they show, take clicks */
 }
 
-.peek-text { position: absolute; top: 0; right: 3px; width: calc(100% - 3px); height: auto; transform-origin: 100% 50%; transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1), opacity 0.25s ease; }
+/* The words: hidden while he is tucked in, popping out from his side when he comes out. */
+.peek-text { position: absolute; top: 0; left: 3px; width: calc(100% - 3px); height: auto; opacity: 0; transform: scale(0.4); transform-origin: 12% 100%; pointer-events: none; transition: transform 0.4s cubic-bezier(0.34, 1.5, 0.64, 1), opacity 0.2s ease; }
+.peek:hover .peek-text, .peek:focus-visible .peek-text, .peek.is-out .peek-text { opacity: 1; transform: none; pointer-events: auto; }
 
 .peek-lion {
     position: absolute;
     bottom: 0;
-    right: -8%;
+    left: -8%;
     width: 76%;
-    transform: translateX(34%);
+    transform: translateX(-34%) scaleX(-1);
+    pointer-events: auto;
     transition: transform 0.45s cubic-bezier(0.34, 1.5, 0.64, 1);
 }
 
 .peek-lion img { width: 100%; height: auto; transform-origin: 100% 100%; animation: peekBob 4s ease-in-out infinite; }
 
-.peek:hover .peek-lion, .peek:focus-visible .peek-lion, .peek.is-out .peek-lion { transform: none; }
-.peek:hover .peek-text { transform: scale(1.03); }
-.peek.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s ease, visibility 0s 0.3s; }
+.peek:hover .peek-lion, .peek:focus-visible .peek-lion, .peek.is-out .peek-lion { transform: translateX(0) scaleX(-1); }
+.peek.is-hidden { opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s 0.3s; }
+.peek.is-hidden .peek-lion, .peek.is-hidden .peek-text { pointer-events: none; }
 
 @keyframes peekBob {
     0%, 100% { transform: rotate(0deg); }
     50% { transform: rotate(-3.5deg) translateY(1%); }
 }
 
-/* Below 1100px there is no free margin beside the content, so after popping out once to say
-   hello only the lion's face stays, tucked in above the booking button. */
+/* Below 1100px there is no free margin beside the content, so he is smaller and sits in the
+   bottom left corner, and between hellos only his face stays. */
 @media (max-width: 1100px) {
     .peek { --peek: 124px; top: auto; bottom: 88px; margin-top: 0; }
     .peek-text { width: calc(var(--peek) - 3px); }
-    .peek-lion { width: calc(var(--peek) * 0.76); right: calc(var(--peek) * -0.08); }
+    .peek-lion { width: calc(var(--peek) * 0.76); left: calc(var(--peek) * -0.08); }
     .peek:not(.is-out):not(:hover):not(:focus-visible) { width: 60px; height: 112px; }
-    .peek:not(.is-out):not(:hover):not(:focus-visible) .peek-text { opacity: 0; }
-    .peek:not(.is-out):not(:hover):not(:focus-visible) .peek-lion { transform: translateX(22px); }
+    .peek:not(.is-out):not(:hover):not(:focus-visible) .peek-lion { transform: translateX(-22px) scaleX(-1); }
 }
 
 @media (max-width: 768px) {
